@@ -14,7 +14,8 @@ public enum Rules {
 	INVALID_TEXT_CONSTRAINT_CHECKER(InvalidTextConstraintChecker.class),
 	REDUNDANT_UNIQUE_CONSTRAINT_CHECKER(RedundantUniqueConstraintChecker.class),
 	INVALID_ENUMERATION_CHECKER(InvalidEnumerationChecker.class),
-	INVALID_ENUM_COLUMN_CHECKER(InvalidEnumColumnChecker.class);
+	INVALID_ENUM_COLUMN_CHECKER(InvalidEnumColumnChecker.class),
+	INVALID_SUPPORTED_LOCALES_CHECKER(InvalidSupportedLocalesChecker.class);
 	
 	private Class<? extends ProjectMetaDataRuleChecker> checkerClass; 
 	

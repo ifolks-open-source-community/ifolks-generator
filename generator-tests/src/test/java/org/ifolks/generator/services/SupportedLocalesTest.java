@@ -10,7 +10,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.ifolks.generator.model.domain.Project;
+import org.ifolks.generator.model.metadata.LocaleMetaData;
 import org.ifolks.generator.model.metadata.ProjectMetaData;
+import org.ifolks.generator.model.metadata.SupportedLocalesMetaData;
 import org.ifolks.generator.model.metadata.validation.ProjectValidationReport;
 import org.ifolks.generator.skeletons.angular.commands.i18n.I18nConfigFileWriteCommand;
 import org.ifolks.generator.skeletons.angular.commands.i18n.I18nModelJsonFileWriteCommand;
@@ -269,6 +271,92 @@ public class SupportedLocalesTest {
 
 		String publicScss = readClasspathResource("/ui/src/app/templates/public/components/header/header.component.scss");
 		Assertions.assertTrue(publicScss.contains(".app-language-switcher"), "Public header SCSS must style .app-language-switcher");
+	}
+
+	@Test
+	public void testInvalidSupportedLocalesValidationRejectsBareLanguageCodes() {
+		ProjectMetaData projectMetaData = service.loadProjectMetaData("src/test/resources/projects/success/2");
+
+		SupportedLocalesMetaData supportedLocales = new SupportedLocalesMetaData();
+		supportedLocales.setDefaultLocale("en");
+		supportedLocales.setLocales(List.of(buildLocale("en", "English"), buildLocale("fr", "Français")));
+		projectMetaData.setSupportedLocales(supportedLocales);
+
+		ProjectValidationReport report = service.validate(projectMetaData);
+		Assertions.assertTrue(report.hasErrors, "Bare 2-letter language codes ('en', 'fr') must be rejected");
+		Assertions.assertTrue(
+				report.records.stream().anyMatch(e -> e.message.contains("Invalid locale code 'en'")),
+				"Report must mention invalid locale code 'en'");
+		Assertions.assertTrue(
+				report.records.stream().anyMatch(e -> e.message.contains("Invalid locale code 'fr'")),
+				"Report must mention invalid locale code 'fr'");
+		Assertions.assertTrue(
+				report.records.stream().anyMatch(e -> e.message.contains("Invalid defaultLocale 'en'")),
+				"Report must mention invalid defaultLocale 'en'");
+	}
+
+	@Test
+	public void testInvalidSupportedLocalesValidationRejectsMalformedDuplicatesAndMismatchedDefault() {
+		ProjectMetaData projectMetaData = service.loadProjectMetaData("src/test/resources/projects/success/2");
+
+		// 1. Empty <supportedLocales>
+		SupportedLocalesMetaData emptyLocales = new SupportedLocalesMetaData();
+		projectMetaData.setSupportedLocales(emptyLocales);
+		ProjectValidationReport emptyReport = service.validate(projectMetaData);
+		Assertions.assertTrue(emptyReport.hasErrors, "Empty <supportedLocales> must be rejected");
+		Assertions.assertTrue(
+				emptyReport.records.stream().anyMatch(e -> e.message.contains("at least one <locale>")),
+				"Report must require at least one <locale>");
+
+		// 2. Hyphenated code, duplicate code, and undeclared defaultLocale
+		SupportedLocalesMetaData invalidLocales = new SupportedLocalesMetaData();
+		invalidLocales.setDefaultLocale("es_ES");
+		invalidLocales.setLocales(List.of(
+				buildLocale("en-US", "English (US)"),
+				buildLocale("fr_FR", "Français (France)"),
+				buildLocale("fr_FR", "Français bis")));
+		projectMetaData.setSupportedLocales(invalidLocales);
+
+		ProjectValidationReport report = service.validate(projectMetaData);
+		Assertions.assertTrue(report.hasErrors, "Hyphenated, duplicate, and undeclared defaultLocale must be rejected");
+		Assertions.assertTrue(
+				report.records.stream().anyMatch(e -> e.message.contains("Invalid locale code 'en-US'")),
+				"Report must reject BCP-47 hyphenated code 'en-US'");
+		Assertions.assertTrue(
+				report.records.stream().anyMatch(e -> e.message.contains("Duplicate locale code 'fr_FR'")),
+				"Report must reject duplicate locale code 'fr_FR'");
+		Assertions.assertTrue(
+				report.records.stream().anyMatch(e -> e.message.contains("defaultLocale 'es_ES' must match")),
+				"Report must reject defaultLocale missing from declared <locale> list");
+
+		// 3. Valid multi-regional POSIX locales (en_US, fr_FR, fr_CA) without explicit defaultLocale
+		SupportedLocalesMetaData validMultiRegion = new SupportedLocalesMetaData();
+		validMultiRegion.setLocales(List.of(
+				buildLocale("en_US", "English (US)"),
+				buildLocale("fr_FR", "Français (France)"),
+				buildLocale("fr_CA", "Français (Canada)")));
+		projectMetaData.setSupportedLocales(validMultiRegion);
+
+		ProjectValidationReport validReport = service.validate(projectMetaData);
+		Assertions.assertFalse(validReport.hasErrors, "Valid ll_CC locales without explicit defaultLocale must pass");
+	}
+
+	@Test
+	public void testI18nServiceTemplateUsesStrictLocaleModelAndLanguagePrefixFallback() throws IOException {
+		String i18nServiceTs = readClasspathResource("/ui/src/app/core/services/I18nService.ts");
+		Assertions.assertFalse(i18nServiceTs.contains("supportedLangs"),
+				"I18nService template must not contain legacy supportedLangs state");
+		Assertions.assertFalse(i18nServiceTs.contains("defaultLang"),
+				"I18nService template must not contain legacy defaultLang state");
+		Assertions.assertTrue(i18nServiceTs.contains("startsWith(`${candidateLang}_`)"),
+				"I18nService template must resolve Tier 2 base-language prefix against supportedLocales");
+	}
+
+	private LocaleMetaData buildLocale(String code, String label) {
+		LocaleMetaData loc = new LocaleMetaData();
+		loc.setCode(code);
+		loc.setLabel(label);
+		return loc;
 	}
 
 	private String readClasspathResource(String location) throws IOException {
