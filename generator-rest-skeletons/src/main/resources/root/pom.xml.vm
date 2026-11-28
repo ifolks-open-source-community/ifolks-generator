@@ -36,7 +36,7 @@
 		<java.version>21</java.version>
 		<maven.compiler.release.version>21</maven.compiler.release.version>
 		
-		<ifolks.commons.version>1.2.0-SNAPSHOT</ifolks.commons.version>
+		<ifolks.commons.version>1.2.0</ifolks.commons.version>
 		<ifolks.generator.version>1.6.0-SNAPSHOT</ifolks.generator.version>
 		<spotless.version>2.43.0</spotless.version>
 		
