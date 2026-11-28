@@ -1,2 +1,5 @@
 # Business components configuration, common to all profiles
 # e.g. web service clients settings (urls, timeouts...). Never put credentials here.
+spring:
+  jackson:
+    default-property-inclusion: non_null

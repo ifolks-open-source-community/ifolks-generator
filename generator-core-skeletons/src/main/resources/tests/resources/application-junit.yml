@@ -8,8 +8,3 @@ accessLog:
   traceResponseBody: true
   traceSentBody: true
   traceReceivedBody: true
-  printErrorStack: true
-
-# Hibernate settings
-hibernate:
-  showSql: false

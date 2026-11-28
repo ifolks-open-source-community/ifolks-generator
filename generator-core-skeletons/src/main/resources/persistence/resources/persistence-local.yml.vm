@@ -10,8 +10,3 @@ db:
   minimumIdle: 5
   idleTimeout: 300000
   connectionTimeout: 20000
-
-# Hibernate settings
-hibernate:
-  showSql: false
-  dialect: ${project.dataSource.dialect}

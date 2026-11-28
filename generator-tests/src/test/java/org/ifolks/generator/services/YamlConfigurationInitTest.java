@@ -49,10 +49,12 @@ public class YamlConfigurationInitTest {
 		Path componentsRes = tempDir.resolve(prefix + "-components/src/main/resources");
 		assertTrue(Files.exists(componentsRes.resolve("components.yml")), "components.yml must be initialized");
 		assertTrue(Files.exists(componentsRes.resolve("components-local.yml")), "components-local.yml must be initialized");
+		String componentsBase = Files.readString(componentsRes.resolve("components.yml"));
+		assertTrue(componentsBase.contains("default-property-inclusion: non_null"));
 		String componentsLocal = Files.readString(componentsRes.resolve("components-local.yml"));
 		assertTrue(componentsLocal.contains("traceSentBody: true"));
 		assertTrue(componentsLocal.contains("traceReceivedBody: true"));
-		assertTrue(componentsLocal.contains("printErrorStack: true"));
+		assertFalse(componentsLocal.contains("printErrorStack"));
 
 		// 2. Persistence module
 		Path persistenceRes = tempDir.resolve(prefix + "-persistence/src/main/resources");
@@ -60,7 +62,7 @@ public class YamlConfigurationInitTest {
 		assertTrue(Files.exists(persistenceRes.resolve("persistence-local.yml")), "persistence-local.yml must be initialized");
 		String persistenceLocal = Files.readString(persistenceRes.resolve("persistence-local.yml"));
 		assertTrue(persistenceLocal.contains("driverClassName:"));
-		assertTrue(persistenceLocal.contains("hibernate:"));
+		assertFalse(persistenceLocal.contains("hibernate:"));
 		assertFalse(persistenceLocal.contains("${project."), "Velocity placeholders must be resolved");
 
 		// 3. REST module
@@ -70,6 +72,19 @@ public class YamlConfigurationInitTest {
 		assertTrue(Files.exists(restRes.resolve("logback-spring.xml")), "rest logback-spring.xml must be initialized");
 		assertFalse(Files.exists(restRes.resolve("application.properties")), "rest application.properties must be removed");
 		assertFalse(Files.exists(restRes.resolve("application-local.properties")), "rest application-local.properties must be removed");
+
+		String restLogback = Files.readString(restRes.resolve("logback-spring.xml"));
+		assertTrue(restLogback.contains("StructuredLogEncoder"));
+		assertTrue(restLogback.contains("org.hibernate.orm.jdbc.error"));
+
+		Path restAppConfig = tempDir.resolve(prefix + "-rest/src/main/java/"
+				+ project.model.restControllerPackageName.replace('.', '/') + "/ApplicationConfig.java");
+		String restAppConfigContent = Files.readString(restAppConfig);
+		assertTrue(restAppConfigContent.contains("RestRequestContextFilter"));
+		assertTrue(restAppConfigContent.contains("new RestExceptionHandler(accessLogger, errorLogger)"));
+		assertTrue(restAppConfigContent.contains("new RestLoggingAspect(accessLogger)"));
+		assertFalse(restAppConfigContent.contains("RestRequestAspect"));
+		assertFalse(restAppConfigContent.contains("WebMvcConfigurer"));
 
 		String restApp = Files.readString(restRes.resolve("application.yml"));
 		assertTrue(restApp.contains("classpath:components.yml"));
