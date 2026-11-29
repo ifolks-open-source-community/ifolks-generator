@@ -31,7 +31,7 @@ public class ApplicationConfig {
 
 	@Bean
 	public RestRequestContextFilter restRequestContextFilter() {
-		return new RestRequestContextFilter();
+		return new RestRequestContextFilter(accessLogger, errorLogger);
 	}
 
 	@Bean
