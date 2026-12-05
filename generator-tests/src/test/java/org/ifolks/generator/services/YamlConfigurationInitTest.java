@@ -153,5 +153,19 @@ public class YamlConfigurationInitTest {
 				+ project.model.junitPackageName.replace('.', '/') + "/SetupTest.java");
 		String setupTestContent = Files.readString(setupTest);
 		assertTrue(setupTestContent.contains("@SpringBootTest(classes = ApplicationConfig.class)"));
+
+		// 6. Angular UI module (Vitest + Angular 22.3 + no deprecated animations/karma)
+		Path uiRoot = tempDir.resolve(prefix + "-ui");
+		String uiPkg = Files.readString(uiRoot.resolve("package.json"));
+		assertTrue(uiPkg.contains("\"vitest\""));
+		assertTrue(uiPkg.contains("\"jsdom\""));
+		assertTrue(uiPkg.contains("\"allowScripts\""));
+		assertFalse(uiPkg.contains("@angular/animations"));
+		assertFalse(uiPkg.contains("karma"));
+		String angularJson = Files.readString(uiRoot.resolve("angular.json"));
+		assertTrue(angularJson.contains("@angular/build:unit-test"));
+		assertFalse(angularJson.contains("@angular/build:karma"));
+		assertFalse(Files.exists(uiRoot.resolve("src/polyfills.ts")));
+		assertFalse(Files.exists(uiRoot.resolve("src/test.ts")));
 	}
 }

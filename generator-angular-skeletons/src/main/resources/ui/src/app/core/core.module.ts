@@ -1,14 +1,12 @@
-import { NgModule, Optional, SkipSelf } from '@angular/core';
-import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { HttpClientModule } from '@angular/common/http';
+import { NgModule, Optional, SkipSelf } from '@angular/core';
 
 import { SharedModule } from '../shared/shared.module';
 import { ConfirmationModalComponent } from './components/confirmation-modal/confirmation-modal.component';
 
-
 @NgModule({
-  imports: [BrowserAnimationsModule, HttpClientModule, SharedModule, ConfirmationModalComponent],
-  exports: [ConfirmationModalComponent]
+  imports: [HttpClientModule, SharedModule, ConfirmationModalComponent],
+  exports: [ConfirmationModalComponent],
 })
 export class CoreModule {
   constructor(@Optional() @SkipSelf() parentModule: CoreModule) {

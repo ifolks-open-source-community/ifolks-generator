@@ -200,7 +200,7 @@ try {
         throw "Frontend 'npm run build' failed in demo-ui."
     }
 
-    Write-Host "-> Running Frontend Unit Tests (Karma / Jasmine)..." -ForegroundColor Yellow
+    Write-Host "-> Running Frontend Unit Tests (Vitest)..." -ForegroundColor Yellow
     npm --prefix (Join-Path $DemoRoot "demo-ui") test -- --watch=false
     if ($LASTEXITCODE -ne 0) {
         throw "Frontend 'npm test' failed in demo-ui."
