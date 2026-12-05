@@ -2,9 +2,9 @@ package ${project.model.restControllerPackageName};
 
 import org.ifolks.commons.log.logger.AccessLogger;
 import org.ifolks.commons.log.logger.ErrorLogger;
-import org.ifolks.commons.rest.aspect.logging.RestLoggingAspect;
-import org.ifolks.commons.rest.correlation.RestRequestContextFilter;
-import org.ifolks.commons.rest.exception.RestExceptionHandler;
+import org.ifolks.commons.rest.server.aspect.logging.RestLoggingAspect;
+import org.ifolks.commons.rest.server.correlation.RestRequestContextFilter;
+import org.ifolks.commons.rest.server.exception.RestExceptionHandler;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

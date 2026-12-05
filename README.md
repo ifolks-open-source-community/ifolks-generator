@@ -7,7 +7,7 @@
 <p align="center">
   <a href="https://ifolks-org.atlassian.net/wiki/spaces/GENERATOR/overview"><img src="https://img.shields.io/badge/Documentation-generator.ifolks.org-blue.svg" alt="Documentation" /></a>
   <img src="https://img.shields.io/badge/Java-21-orange.svg" alt="Java 21" />
-  <img src="https://img.shields.io/badge/Spring%20Boot-4.1.1-brightgreen.svg" alt="Spring Boot 4.1.1" />
+  <img src="https://img.shields.io/badge/Spring%20Boot-4.x-brightgreen.svg" alt="Spring Boot 4.x" />
   <img src="https://img.shields.io/badge/Angular-22-red.svg" alt="Angular 22" />
   <img src="https://img.shields.io/badge/License-Apache%202.0-blue.svg" alt="License" />
 </p>

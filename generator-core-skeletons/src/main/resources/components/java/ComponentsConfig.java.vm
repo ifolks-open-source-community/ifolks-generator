@@ -2,12 +2,15 @@ package ${project.model.componentsPackageName};
 
 import org.ifolks.commons.log.logger.AccessLogger;
 import org.ifolks.commons.log.logger.ErrorLogger;
+import org.ifolks.commons.rest.client.aspect.logging.RestTwoWaysConsumerLoggingAspect;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.EnableAspectJAutoProxy;
 import org.springframework.core.env.Environment;
 
 @Configuration
+@EnableAspectJAutoProxy
 public class ComponentsConfig {
 
 	@Autowired
@@ -22,6 +25,14 @@ public class ComponentsConfig {
 	public ErrorLogger errorLogger() {
 		ErrorLogger result = new ErrorLogger();
 		result.setPrintErrorStackInRootLogger(env.getProperty("accessLog.printErrorStack", Boolean.class, false));
+		return result;
+	}
+
+	@Bean
+	public RestTwoWaysConsumerLoggingAspect restTwoWaysConsumerLoggingAspect() {
+		RestTwoWaysConsumerLoggingAspect result = new RestTwoWaysConsumerLoggingAspect(accessLogger());
+		result.setTraceSentBody(env.getProperty("accessLog.traceSentBody", Boolean.class, true));
+		result.setTraceReceivedBody(env.getProperty("accessLog.traceReceivedBody", Boolean.class, false));
 		return result;
 	}
 }

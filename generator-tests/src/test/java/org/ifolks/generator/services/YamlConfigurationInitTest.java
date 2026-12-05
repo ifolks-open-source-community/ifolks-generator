@@ -45,6 +45,12 @@ public class YamlConfigurationInitTest {
 
 		String prefix = project.projectName;
 
+		// 0. Root POM (BOM + Spring Boot 4.2.0)
+		String rootPom = Files.readString(tempDir.resolve("pom.xml"));
+		assertTrue(rootPom.contains("<version>4.2.0</version>"));
+		assertTrue(rootPom.contains("<artifactId>commons-bom</artifactId>"));
+		assertFalse(rootPom.contains("<artifactId>commons-rest</artifactId>"));
+
 		// 1. Components module
 		Path componentsRes = tempDir.resolve(prefix + "-components/src/main/resources");
 		assertTrue(Files.exists(componentsRes.resolve("components.yml")), "components.yml must be initialized");
@@ -55,6 +61,13 @@ public class YamlConfigurationInitTest {
 		assertTrue(componentsLocal.contains("traceSentBody: true"));
 		assertTrue(componentsLocal.contains("traceReceivedBody: true"));
 		assertFalse(componentsLocal.contains("printErrorStack"));
+		String componentsPom = Files.readString(tempDir.resolve(prefix + "-components/pom.xml"));
+		assertTrue(componentsPom.contains("<artifactId>commons-rest-client</artifactId>"));
+		Path componentsConfig = tempDir.resolve(prefix + "-components/src/main/java/"
+				+ project.model.componentsPackageName.replace('.', '/') + "/ComponentsConfig.java");
+		String componentsConfigContent = Files.readString(componentsConfig);
+		assertTrue(componentsConfigContent.contains("RestTwoWaysConsumerLoggingAspect"));
+		assertTrue(componentsConfigContent.contains("@EnableAspectJAutoProxy"));
 
 		// 2. Persistence module
 		Path persistenceRes = tempDir.resolve(prefix + "-persistence/src/main/resources");
@@ -80,11 +93,18 @@ public class YamlConfigurationInitTest {
 		Path restAppConfig = tempDir.resolve(prefix + "-rest/src/main/java/"
 				+ project.model.restControllerPackageName.replace('.', '/') + "/ApplicationConfig.java");
 		String restAppConfigContent = Files.readString(restAppConfig);
+		assertTrue(restAppConfigContent.contains("org.ifolks.commons.rest.server."));
 		assertTrue(restAppConfigContent.contains("RestRequestContextFilter"));
 		assertTrue(restAppConfigContent.contains("new RestExceptionHandler(accessLogger, errorLogger)"));
 		assertTrue(restAppConfigContent.contains("new RestLoggingAspect(accessLogger)"));
 		assertFalse(restAppConfigContent.contains("RestRequestAspect"));
 		assertFalse(restAppConfigContent.contains("WebMvcConfigurer"));
+		String restPom = Files.readString(tempDir.resolve(prefix + "-rest/pom.xml"));
+		assertTrue(restPom.contains("<artifactId>commons-rest-server</artifactId>"));
+		String populatorPom = Files.readString(tempDir.resolve(prefix + "-populator/pom.xml"));
+		assertFalse(populatorPom.contains("aspectjtools"));
+		String testsPom = Files.readString(tempDir.resolve(prefix + "-tests/pom.xml"));
+		assertFalse(testsPom.contains("aspectjtools"));
 
 		String restApp = Files.readString(restRes.resolve("application.yml"));
 		assertTrue(restApp.contains("classpath:components.yml"));

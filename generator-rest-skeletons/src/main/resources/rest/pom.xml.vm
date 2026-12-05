@@ -44,7 +44,7 @@
 		<!-- ifolks commons -->
 		<dependency>
 			<groupId>org.ifolks.commons</groupId>
-			<artifactId>commons-rest</artifactId>
+			<artifactId>commons-rest-server</artifactId>
 		</dependency>
 		
 		<!-- postgresql drivers -->
