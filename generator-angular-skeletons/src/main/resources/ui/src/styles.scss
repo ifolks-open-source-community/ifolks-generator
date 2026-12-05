@@ -79,6 +79,16 @@ label {
   width:100% !important;
 }
 
+.mat-mdc-form-field {
+  --mdc-outlined-text-field-input-text-placeholder-color: rgba(0, 0, 0, 0.3);
+  --mat-form-field-outlined-input-text-placeholder-color: rgba(0, 0, 0, 0.3);
+
+  input::placeholder,
+  textarea::placeholder {
+    color: rgba(0, 0, 0, 0.3) !important;
+  }
+}
+
 .margin-10 {
   margin-left:10px;
 }

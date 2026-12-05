@@ -117,9 +117,9 @@ public abstract class AngularHtmlFileWriteCommand extends HtmlFileWriteCommand {
 		writeLine("<mat-form-field appearance=\"outline\" floatLabel=\"always\">");
 		writeLine("<mat-label>{{ '" + bean.objectName + property.capName + "' | i18n }}</mat-label>");
 		if (!property.editable) {
-			writeLine("<input matInput placeholder=\"{{ '" + bean.objectName + property.capName + "' | i18n }}\" formControlName=\"" + property.name + "\"/>");
+			writeLine("<input matInput formControlName=\"" + property.name + "\"/>");
 		} else {
-			writeLine("<mat-select placeholder=\"{{ '" + bean.objectName + property.capName + "' | i18n }}\" formControlName=\"" + property.name + "\">");
+			writeLine("<mat-select formControlName=\"" + property.name + "\">");
 			writeLine("<mat-option [value]=\"null\"></mat-option>");
 			writeLine("@for (option of " + property.name + "Options; track option) {");
 			writeLine("  <mat-option [value]=\"option\">{{ '" + enumName + ".' + option | i18n }}</mat-option>");
@@ -136,9 +136,9 @@ public abstract class AngularHtmlFileWriteCommand extends HtmlFileWriteCommand {
 		writeLine("<mat-form-field appearance=\"outline\" floatLabel=\"always\">");
 		writeLine("<mat-label>{{ '" + bean.objectName + property.capName + "' | i18n }}</mat-label>");
 		if (!property.editable) {
-			writeLine("<input matInput placeholder=\"{{ '" + bean.objectName + property.capName + "' | i18n }}\" formControlName=\"" + property.name + "\"/>");
+			writeLine("<input matInput formControlName=\"" + property.name + "\"/>");
 		} else {
-			writeLine("<mat-select placeholder=\"{{ '" + bean.objectName + property.capName + "' | i18n }}\" formControlName=\"" + property.name + "\" >");
+			writeLine("<mat-select formControlName=\"" + property.name + "\">");
 			writeLine("<mat-option [value]=\"null\"></mat-option>");
 			writeLine("@for (option of " + property.name + "Options; track option.key) {");
 			writeLine("  <mat-option [value]=\"option.key\">{{option.label}}</mat-option>");
@@ -155,9 +155,9 @@ public abstract class AngularHtmlFileWriteCommand extends HtmlFileWriteCommand {
 		writeLine("<mat-form-field appearance=\"outline\" floatLabel=\"always\" class=\"autocomplete\">");
 		writeLine("<mat-label>{{ '" + bean.objectName + property.capName + "' | i18n }}</mat-label>");
 		if (!property.editable) {
-			writeLine("<input matInput placeholder=\"{{ '" + bean.objectName + property.capName + "' | i18n }}\" formControlName=\"" + property.name + "\"/>");
+			writeLine("<input matInput formControlName=\"" + property.name + "\"/>");
 		} else {
-			writeLine("<input matInput placeholder=\"{{ '" + bean.objectName + property.capName + "' | i18n }}\" formControlName=\"" + property.name + "\" [matAutocomplete]=\"" + property.name + "AutoComplete\"/>");
+			writeLine("<input matInput formControlName=\"" + property.name + "\" [matAutocomplete]=\"" + property.name + "AutoComplete\"/>");
 			writeLine("<mat-autocomplete #" + property.name + "AutoComplete=\"matAutocomplete\">");
 			writeLine("@for (option of " + property.name + "Options | async; track option.key) {");
 			writeLine("  <mat-option [value]=\"option.key\">{{option.label}}</mat-option>");
@@ -173,7 +173,7 @@ public abstract class AngularHtmlFileWriteCommand extends HtmlFileWriteCommand {
 		writeLine("<p>");
 		writeLine("<mat-form-field appearance=\"outline\" floatLabel=\"always\">");
 		writeLine("<mat-label>{{ '" + bean.objectName + property.capName + "' | i18n }}</mat-label>");
-		writeLine("<input matInput placeholder=\"{{ '" + bean.objectName + property.capName + "' | i18n }}\" formControlName=\"" + property.name + "\"/>");
+		writeLine("<input matInput formControlName=\"" + property.name + "\"/>");
 		writeLine("</mat-form-field>");
 		writeLine("</p>");
 	}
@@ -182,7 +182,7 @@ public abstract class AngularHtmlFileWriteCommand extends HtmlFileWriteCommand {
 		writeLine("<p>");
 		writeLine("<mat-form-field appearance=\"outline\" floatLabel=\"always\">");
 		writeLine("<mat-label>{{ '" + bean.objectName + property.capName + "' | i18n }}</mat-label>");
-		writeLine("<textarea matInput placeholder=\"{{ '" + bean.objectName + property.capName + "' | i18n }}\" formControlName=\"" + property.name + "\" cdkTextareaAutosize></textarea>");
+		writeLine("<textarea matInput formControlName=\"" + property.name + "\" cdkTextareaAutosize></textarea>");
 		writeLine("</mat-form-field>");
 		writeLine("</p>");
 	}
@@ -199,9 +199,9 @@ public abstract class AngularHtmlFileWriteCommand extends HtmlFileWriteCommand {
 			writeLine("<mat-form-field appearance=\"outline\" floatLabel=\"always\">");
 			writeLine("<mat-label>{{ '" + bean.objectName + property.capName + "' | i18n }}</mat-label>");
 			if (!property.editable) {
-				writeLine("<input matInput placeholder=\"{{ '" + bean.objectName + property.capName + "' | i18n }}\" formControlName=\"" + property.name + "\"/>");
+				writeLine("<input matInput formControlName=\"" + property.name + "\"/>");
 			} else {
-				writeLine("<mat-select placeholder=\"{{ '" + bean.objectName + property.capName + "' | i18n }}\" formControlName=\"" + property.name + "\">");
+				writeLine("<mat-select formControlName=\"" + property.name + "\">");
 				writeLine("<mat-option [value]=\"\"></mat-option>");
 				writeLine("<mat-option [value]=\"true\">{{ 'trueLabel' | i18n }}</mat-option>");
 				writeLine("<mat-option [value]=\"false\">{{ 'falseLabel' | i18n }}</mat-option>");
@@ -216,7 +216,7 @@ public abstract class AngularHtmlFileWriteCommand extends HtmlFileWriteCommand {
 		writeLine("<p>");
 		writeLine("<mat-form-field appearance=\"outline\" floatLabel=\"always\">");
 		writeLine("<mat-label>{{ '" + bean.objectName + property.capName + "' | i18n }}</mat-label>");
-		writeLine("<input matInput type=\"decimal\" placeholder=\"{{ '" + bean.objectName + property.capName + "' | i18n }}\" formControlName=\"" + property.name + "\"/>");
+		writeLine("<input matInput type=\"decimal\" formControlName=\"" + property.name + "\"/>");
 		writeLine("</mat-form-field>");
 		writeLine("</p>");
 	}
@@ -225,7 +225,7 @@ public abstract class AngularHtmlFileWriteCommand extends HtmlFileWriteCommand {
 		writeLine("<p>");
 		writeLine("<mat-form-field appearance=\"outline\" floatLabel=\"always\">");
 		writeLine("<mat-label>{{ '" + bean.objectName + property.capName + "' | i18n }}</mat-label>");
-		writeLine("<input type=\"number\" matInput placeholder=\"{{ '" + bean.objectName + property.capName + "' | i18n }}\" formControlName=\"" + property.name + "\"/>");
+		writeLine("<input type=\"number\" matInput formControlName=\"" + property.name + "\"/>");
 		writeLine("</mat-form-field>");
 		writeLine("</p>");
 	}
@@ -235,7 +235,7 @@ public abstract class AngularHtmlFileWriteCommand extends HtmlFileWriteCommand {
 		writeLine("<mat-form-field appearance=\"outline\" floatLabel=\"always\">");
 		writeLine("<mat-label>{{ '" + bean.objectName + property.capName + "' | i18n }}</mat-label>");
 		if (!property.editable) {
-			writeLine("<input matInput placeholder=\"yyyy-MM-dd\" formControlName=\"" + property.name + "\"/>");
+			writeLine("<input matInput formControlName=\"" + property.name + "\"/>");
 		} else {
 			writeLine("<input matInput [matDatepicker]=\"" + property.name + "DatePicker\" placeholder=\"yyyy-MM-dd\" formControlName=\"" + property.name + "\"/>");
 			writeLine("<mat-datepicker-toggle matSuffix [for]=\"" + property.name + "DatePicker\"></mat-datepicker-toggle>");
@@ -249,7 +249,11 @@ public abstract class AngularHtmlFileWriteCommand extends HtmlFileWriteCommand {
 		writeLine("<p>");
 		writeLine("<mat-form-field appearance=\"outline\" floatLabel=\"always\">");
 		writeLine("<mat-label>{{ '" + bean.objectName + property.capName + "' | i18n }}</mat-label>");
-		writeLine("<input matInput placeholder=\"yyyy-MM-ddTHH:mm:ssZ\" formControlName=\"" + property.name + "\"/>");
+		if (!property.editable) {
+			writeLine("<input matInput formControlName=\"" + property.name + "\"/>");
+		} else {
+			writeLine("<input matInput placeholder=\"yyyy-MM-ddTHH:mm:ssZ\" formControlName=\"" + property.name + "\"/>");
+		}
 		writeLine("</mat-form-field>");
 		writeLine("</p>");
 	}
@@ -273,7 +277,7 @@ public abstract class AngularHtmlFileWriteCommand extends HtmlFileWriteCommand {
 			case TEXT:
 				writeLine("<mat-form-field appearance=\"outline\" floatLabel=\"always\">");
 				writeLine("<mat-label>" + labelExpr + "</mat-label>");
-				writeLine("<input matInput placeholder=\"" + labelExpr + "\" formControlName=\"" + property.name + "\"/>");
+				writeLine("<input matInput formControlName=\"" + property.name + "\"/>");
 				writeLine("</mat-form-field>");	
 				break;
 				
@@ -281,7 +285,7 @@ public abstract class AngularHtmlFileWriteCommand extends HtmlFileWriteCommand {
 				String enumName = property.enumName != null ? property.enumName : property.javaType;
 				writeLine("<mat-form-field appearance=\"outline\" floatLabel=\"always\">");
 				writeLine("<mat-label>" + labelExpr + "</mat-label>");
-				writeLine("<mat-select placeholder=\"" + labelExpr + "\" formControlName=\"" + property.name + "\">");
+				writeLine("<mat-select formControlName=\"" + property.name + "\">");
 				writeLine("<mat-option [value]=\"null\"></mat-option>");
 				writeLine("@for (option of " + property.name + "Options; track option) {");
 				writeLine("  <mat-option [value]=\"option\">{{ '" + enumName + ".' + option | i18n }}</mat-option>");
@@ -310,7 +314,7 @@ public abstract class AngularHtmlFileWriteCommand extends HtmlFileWriteCommand {
 			case BIG_DECIMAL:
 				writeLine("<mat-form-field appearance=\"outline\" floatLabel=\"always\">");
 				writeLine("<mat-label>" + labelExpr + "</mat-label>");
-				writeLine("<input type=\"number\" matInput placeholder=\"" + labelExpr + "\" formControlName=\"" + property.name + "\"/>");
+				writeLine("<input type=\"number\" matInput formControlName=\"" + property.name + "\"/>");
 				writeLine("</mat-form-field>");
 				break;
 			
@@ -319,14 +323,14 @@ public abstract class AngularHtmlFileWriteCommand extends HtmlFileWriteCommand {
 			case LONG:
 				writeLine("<mat-form-field appearance=\"outline\" floatLabel=\"always\">");
 				writeLine("<mat-label>" + labelExpr + "</mat-label>");
-				writeLine("<input type=\"number\" matInput placeholder=\"" + labelExpr + "\" formControlName=\"" + property.name + "\"/>");
+				writeLine("<input type=\"number\" matInput formControlName=\"" + property.name + "\"/>");
 				writeLine("</mat-form-field>");
 				break;
 				
 			case BOOLEAN:
 				writeLine("<mat-form-field appearance=\"outline\" floatLabel=\"always\">");
 				writeLine("<mat-label>" + labelExpr + "</mat-label>");
-				writeLine("<mat-select placeholder=\"" + labelExpr + "\" formControlName=\"" + property.name + "\" >");
+				writeLine("<mat-select formControlName=\"" + property.name + "\">");
 				writeLine("<mat-option [value]=\"\"></mat-option>");
 				writeLine("<mat-option [value]=\"true\">{{ 'trueLabel' | i18n }}</mat-option>");
 				writeLine("<mat-option [value]=\"false\">{{ 'falseLabel' | i18n }}</mat-option>");
