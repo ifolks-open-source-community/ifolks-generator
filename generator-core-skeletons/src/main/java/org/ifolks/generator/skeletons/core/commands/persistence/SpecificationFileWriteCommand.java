@@ -13,8 +13,8 @@ import org.ifolks.generator.model.domain.ui.ViewProperty;
 import org.ifolks.generator.model.metadata.DataType;
 import org.ifolks.generator.model.metadata.RelationType;
 import org.ifolks.generator.model.metadata.SelectionMode;
-import org.ifolks.generator.model.util.naming.JavaClassNaming;
 import org.ifolks.generator.skeletons.commands.impl.typed.JavaFileWriteCommand;
+import org.ifolks.generator.skeletons.core.commands.persistence.PersistenceAliasHelper.Alias;
 
 public class SpecificationFileWriteCommand extends JavaFileWriteCommand {
 
@@ -49,7 +49,6 @@ public class SpecificationFileWriteCommand extends JavaFileWriteCommand {
 		javaImports.add("import static org.ifolks.commons.jpa.JpaCriteriaUtils.addBetweenRestriction;");
 		javaImports.add("import static org.ifolks.commons.jpa.JpaCriteriaUtils.addBooleanRestriction;");
 		javaImports.add("import static org.ifolks.commons.jpa.JpaCriteriaUtils.addEqualsIfNotNullRestriction;");
-		javaImports.add("import static org.ifolks.commons.jpa.JpaCriteriaUtils.addEqualsRestriction;");
 		javaImports.add("import static org.ifolks.commons.jpa.JpaCriteriaUtils.addOrder;");
 		javaImports.add("import static org.ifolks.commons.jpa.JpaCriteriaUtils.addStringContainsRestriction;");
 		javaImports.add("import static org.ifolks.commons.jpa.JpaCriteriaUtils.addStringStartsWithRestriction;");
@@ -103,10 +102,7 @@ public class SpecificationFileWriteCommand extends JavaFileWriteCommand {
 		}
 		javaImports.add("import " + bean.myPackage.filtersPackageName + "." + bean.basicViewBean.filter.className + ";");
 
-		List<Alias> allAliases = new ArrayList<>();
-		allAliases.addAll(getAllAliases(bean, ""));
-		allAliases.addAll(getReferenceAliases(bean, ""));
-		for (Alias alias : allAliases) {
+		for (Alias alias : PersistenceAliasHelper.getAllAliases(bean, "root")) {
 			if (alias.parentBean != null) {
 				javaImports.add("import " + alias.parentBean.myPackage.omPackageName + "." + alias.parentBean.className + ";");
 				javaImports.add("import " + alias.parentBean.myPackage.omPackageName + "." + alias.parentBean.className + "_;");
@@ -114,12 +110,6 @@ public class SpecificationFileWriteCommand extends JavaFileWriteCommand {
 			if (alias.bean != null) {
 				javaImports.add("import " + alias.bean.myPackage.omPackageName + "." + alias.bean.className + ";");
 				javaImports.add("import " + alias.bean.myPackage.omPackageName + "." + alias.bean.className + "_;");
-			}
-		}
-		for (ViewProperty property : this.bean.referenceViewProperties) {
-			if (property.referenceBean != null) {
-				javaImports.add("import " + property.referenceBean.myPackage.omPackageName + "." + property.referenceBean.className + ";");
-				javaImports.add("import " + property.referenceBean.myPackage.omPackageName + "." + property.referenceBean.className + "_;");
 			}
 		}
 	}
@@ -143,10 +133,6 @@ public class SpecificationFileWriteCommand extends JavaFileWriteCommand {
 		createFilterBySpecification();
 		createFilterByParentSpecification();
 		
-		if (bean.cardinality > 0) {
-			createFilterByKeySpecification();
-		}
-		
 		if (bean.selectable) {
 			if (bean.selectionBehavior.selectionMode.equals(SelectionMode.AUTO_COMPLETE)) {
 				createSearchSpecification();
@@ -167,7 +153,7 @@ public class SpecificationFileWriteCommand extends JavaFileWriteCommand {
 		writeLine("\t\t\tList<Predicate> predicates = new ArrayList<>();");
 		skipLine();
 
-		for (Alias alias : getAllAliases(bean, null)) {
+		for (Alias alias : PersistenceAliasHelper.getAllAliases(bean, "root")) {
 			writeLine("\t\t\tJoin<" + alias.parentBeanDataType + ", " + alias.beanDataType + "> " + alias.name + ";");
 			writeLine("\t\t\tif (isCountQuery) {");
 			writeLine("\t\t\t\t" + alias.name + " = " + alias.parentName + ".join(" + alias.parentBeanDataType + "_." + alias.propertyName + ", JoinType.LEFT);");
@@ -211,35 +197,6 @@ public class SpecificationFileWriteCommand extends JavaFileWriteCommand {
 				skipLine();
 			}
 		}
-	}
-
-	private void createFilterByKeySpecification() {
-		List<ViewProperty> findPropertyList = this.bean.referenceViewProperties;
-
-		write("\tpublic static Specification<" + bean.className + "> filterByKeySpec(");
-		boolean start = true;
-		for (ViewProperty property : findPropertyList) {
-			if (start) start = false; else write(", ");
-			write(property.javaType + " " + property.name);
-		}
-		writeLine(") {");
-		writeLine("\t\treturn (root, query, cb) -> {");
-		writeLine("\t\t\tList<Predicate> predicates = new ArrayList<>();");
-
-		for (Alias alias : getReferenceAliases(bean, "")) {
-			writeLine("\t\t\tJoin<" + alias.parentBeanDataType + ", " + alias.beanDataType + "> " + alias.name + " = " + alias.parentName + ".join(" + alias.parentBeanDataType + "_." + alias.propertyName + ", JoinType.LEFT);");
-		}
-		skipLine();
-
-		for (ViewProperty property : this.bean.referenceViewProperties) {
-			writeEqualsRestriction(property);
-		}
-		skipLine();
-
-		writeLine("\t\t\treturn cb.and(predicates.toArray(new Predicate[0]));");
-		writeLine("\t\t};");
-		writeLine("\t}");
-		skipLine();
 	}
 
 	private void createGetSortSpecification() {
@@ -302,80 +259,6 @@ public class SpecificationFileWriteCommand extends JavaFileWriteCommand {
 		skipLine();
 	}
 
-	private class Alias {
-		public String propertyName;
-	    public String name;
-	    public String parentName;
-	    public String beanDataType;
-	    public String parentBeanDataType;
-	    public Bean bean;
-	    public Bean parentBean;
-	}	
-	
-	private List<Alias> getAliases(Bean bean, int size, String parentName, boolean checkVisibility) {
-		List<Alias> aliasList = new ArrayList<Alias>();
-
-		for (int i = 0; i < size; i++) {
-			Property currentProperty = bean.properties.get(i);
-			if ((!checkVisibility || currentProperty.visibility.isListVisible()) && currentProperty.referenceBean != null && (!checkVisibility || !currentProperty.relation.isComponentLink())) {
-				Alias alias = new Alias();
-				alias.propertyName = currentProperty.name;
-				alias.parentName = StringUtils.isEmpty(parentName)?"root":parentName;
-				alias.name = StringUtils.isEmpty(parentName)?currentProperty.name:parentName+JavaClassNaming.getClassNameFromObjectName(currentProperty.name);
-				alias.parentBeanDataType = bean.className;
-				alias.beanDataType = currentProperty.javaType;
-				alias.parentBean = bean;
-				alias.bean = currentProperty.referenceBean;
-				aliasList.add(alias);
-				aliasList.addAll(getAliases(currentProperty, alias.name, checkVisibility));
-			}
-		}
-
-		return aliasList;
-	}
-	
-	private List<Alias> getReferenceAliases(Bean bean, String parentName) {
-		return getAliases(bean, bean.cardinality, parentName, false);
-	}
-	
-	private List<Alias> getAllAliases(Bean bean, String parentName) {
-		List<Alias> aliasList = getAliases(bean, bean.properties.size(), parentName, true);
-
-		for (org.ifolks.generator.model.domain.business.OneToOne oneToOne : bean.oneToOneList) {
-			Alias alias = new Alias();
-			alias.propertyName = oneToOne.referenceBean.objectName;
-			alias.parentName = StringUtils.isEmpty(parentName) ? "root" : parentName;
-			alias.name = StringUtils.isEmpty(parentName) ? oneToOne.referenceBean.objectName : parentName + JavaClassNaming.getClassNameFromObjectName(oneToOne.referenceBean.objectName);
-			alias.parentBeanDataType = bean.className;
-			alias.beanDataType = oneToOne.referenceBean.className;
-			alias.parentBean = bean;
-			alias.bean = oneToOne.referenceBean;
-			aliasList.add(alias);
-		}
-
-		for (org.ifolks.generator.model.domain.business.OneToOneComponent oneToOneComponent : bean.oneToOneComponentList) {
-			Alias alias = new Alias();
-			alias.propertyName = oneToOneComponent.referenceBean.objectName;
-			alias.parentName = StringUtils.isEmpty(parentName) ? "root" : parentName;
-			alias.name = StringUtils.isEmpty(parentName) ? oneToOneComponent.referenceBean.objectName : parentName + JavaClassNaming.getClassNameFromObjectName(oneToOneComponent.referenceBean.objectName);
-			alias.parentBeanDataType = bean.className;
-			alias.beanDataType = oneToOneComponent.referenceBean.className;
-			alias.parentBean = bean;
-			alias.bean = oneToOneComponent.referenceBean;
-			aliasList.add(alias);
-		}
-
-		return aliasList;
-	}
-	
-	private List<Alias> getAliases(Property property, String parentName, boolean checkVisibility) {
-		if (property.embedded) {
-			return getAliases(property.referenceBean, property.referenceBean.properties.size(), parentName, checkVisibility);
-		} else {
-			return getAliases(property.referenceBean, property.referenceBean.cardinality, parentName, checkVisibility);
-		}
-	}
-	
 	private void writeRestriction(ViewProperty property) {
 		switch (property.dataType) {
 			case BOOLEAN :
@@ -459,10 +342,5 @@ public class SpecificationFileWriteCommand extends JavaFileWriteCommand {
 	private void writeComparableRestriction(ViewProperty property) {
 		String joinedAliasName = StringUtils.isEmpty(property.joinedAliasName)?"root":property.joinedAliasName;
 		writeLine("\t\t\taddBetweenRestriction(cb, predicates, " + joinedAliasName + ".get(" + property.lastParentBeanClassName + "_." + property.lastPropertyName + "), filter.get" + property.capName + "MinValue(), filter.get" + property.capName + "MaxValue());");
-	}
-	
-	private void writeEqualsRestriction(ViewProperty property) {
-		String joinedAliasName = StringUtils.isEmpty(property.joinedAliasName)?"root":property.joinedAliasName;
-		writeLine("\t\t\taddEqualsRestriction(cb, predicates, " + joinedAliasName + ".get(" + property.lastParentBeanClassName + "_." + property.lastPropertyName + "), " + property.name + ");");
 	}
 }

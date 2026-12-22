@@ -428,7 +428,7 @@ public class BaseServiceImplFileWriteCommand extends JavaFileWriteCommand {
             writeLine("public List<" + currentBean.basicViewBean.recordName + "> load" + currentBean.className + "List(" + bean.idType + " id) {");
             writeLine(this.bean.className + " " + this.bean.objectName + " = " + this.bean.daoObjectName + ".findById(id).orElseThrow(() -> new ResourceNotFoundException(\"" + bean.className + ".notFound\"));");
             writeLine(this.bean.rightsManagerObjectName + ".checkCanAccess" + currentBean.className + "(" + this.bean.objectName + ");");
-            writeLine("List<" + currentBean.className + "> " + currentBean.objectName + "List = this." + currentBean.daoObjectName + ".findAll(" + currentBean.className + "Specification.filterBy" + bean.className + "Spec(id));");
+            writeLine("List<" + currentBean.className + "> " + currentBean.objectName + "List = this." + currentBean.daoObjectName + ".loadListFrom" + oneToManyComponent.referenceProperty.capName + "(id);");
             writeLine("List<" + currentBean.basicViewBean.recordName + "> result = new ArrayList<>(" + currentBean.objectName + "List.size());");
             writeLine("for (" + currentBean.className + " " + currentBean.objectName + ":" + currentBean.objectName + "List){");
             writeLine("result.add(this." + currentBean.basicViewBean.mapperObjectName + ".toView(" + currentBean.objectName + "));");
@@ -452,8 +452,8 @@ public class BaseServiceImplFileWriteCommand extends JavaFileWriteCommand {
 			writeLine(this.bean.className + " " + this.bean.objectName + " = " + this.bean.daoObjectName + ".findById(" + bean.objectName + "Id).orElseThrow(() -> new ResourceNotFoundException(\"" + bean.className + ".notFound\"));");
             writeLine(this.bean.rightsManagerObjectName + ".checkCanAccess" + currentBean.className + "(" + this.bean.objectName + ");");
 			
-			writeLine("Long size = this." + currentBean.daoObjectName + ".count(" + currentBean.className + "Specification.filterBy" + bean.className + "Spec(" + bean.objectName + "Id));");
-			writeLine("Specification<" + currentBean.className + "> spec = Specification.where(" + currentBean.className + "Specification.filterBy" + bean.className + "Spec(" + bean.objectName + "Id)).and(" + currentBean.className + "Specification.filterBy(form.filter()));");
+			writeLine("Long size = this." + currentBean.daoObjectName + ".countFrom" + oneToManyComponent.referenceProperty.capName + "(" + bean.objectName + "Id);");
+			writeLine("Specification<" + currentBean.className + "> spec = Specification.where(" + currentBean.className + "Specification.filterBy" + oneToManyComponent.referenceProperty.capName + "Spec(" + bean.objectName + "Id)).and(" + currentBean.className + "Specification.filterBy(form.filter()));");
 			writeLine("Long count = this." + currentBean.daoObjectName + ".count(spec);");
 			writeLine("Long numberOfPages = count/form.elementsPerPage() + ((count%form.elementsPerPage()) > 0L?1L:0L);");
 			writeLine("Long currentPage = Math.max(1L, Math.min(form.page()!=null?form.page():1L, numberOfPages));");

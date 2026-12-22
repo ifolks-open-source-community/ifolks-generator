@@ -69,8 +69,8 @@ public class SpecificationGetSortTest {
 
 		assertFalse(specContent.contains("import static org.ifolks.commons.jpa.JpaCriteriaUtils.*;"),
 				"Specification must not use wildcard import which prevents Spotless unused import removal");
-		assertTrue(specContent.contains("import static org.ifolks.commons.jpa.JpaCriteriaUtils.addEqualsRestriction;"),
-				"Specification must explicitly import static JpaCriteriaUtils methods");
+		assertFalse(specContent.contains("addEqualsRestriction"),
+				"Specification must no longer import unused addEqualsRestriction after filterByKeySpec removal");
 		assertTrue(specContent.contains("import static org.ifolks.commons.jpa.JpaCriteriaUtils.addStringStartsWithRestriction;"),
 				"Specification must explicitly import static JpaCriteriaUtils methods");
 	}
