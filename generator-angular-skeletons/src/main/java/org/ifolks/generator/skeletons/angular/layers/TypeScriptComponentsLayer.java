@@ -9,6 +9,7 @@ import org.ifolks.generator.model.domain.business.OneToManyComponent;
 import org.ifolks.generator.model.domain.business.OneToOneComponent;
 import org.ifolks.generator.skeletons.angular.commands.i18n.I18nConfigFileWriteCommand;
 import org.ifolks.generator.skeletons.angular.commands.i18n.I18nModelJsonFileWriteCommand;
+import org.ifolks.generator.skeletons.angular.commands.i18n.I18nModelOverlayJsonFileWriteCommand;
 import org.ifolks.generator.skeletons.angular.commands.i18n.I18nOverlayJsonFileWriteCommand;
 import org.ifolks.generator.skeletons.angular.commands.pages.TsAppRoutingModuleFileWriteCommand;
 import org.ifolks.generator.skeletons.angular.commands.pages.TsRoutingModuleFileWriteCommand;
@@ -76,7 +77,7 @@ public class TypeScriptComponentsLayer extends AbstractLayer {
 
 			for (Locale locale : project.supportedLocales) {
 				if (project.defaultLocale == null || !locale.code.equalsIgnoreCase(project.defaultLocale)) {
-					i18nOverlaysTreeNode.add(new FileWriteCommandTreeNode(new I18nOverlayJsonFileWriteCommand(project, "model_" + locale.code)));
+					i18nOverlaysTreeNode.add(new FileWriteCommandTreeNode(new I18nModelOverlayJsonFileWriteCommand(project, locale.code)));
 					i18nOverlaysTreeNode.add(new FileWriteCommandTreeNode(new I18nOverlayJsonFileWriteCommand(project, "main_" + locale.code)));
 				}
 			}
