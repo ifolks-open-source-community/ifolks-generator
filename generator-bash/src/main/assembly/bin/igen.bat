@@ -3,12 +3,13 @@
 @REM ----------------------------------------------------------------------------
 
 @echo off
+setlocal enabledelayedexpansion
 
-set IGEN_RUNNABLE_JAR=%IGEN_HOME%\boot\*
-set IGEN_LIB=%IGEN_HOME%\lib
-set IGEN_CLASSPATH=%IGEN_RUNNABLE_JAR%;%IGEN_LIB%\*
+set "IGEN_RUNNABLE_JAR=%IGEN_HOME%\boot\*"
+set "IGEN_LIB=%IGEN_HOME%\lib"
+set "IGEN_CLASSPATH=%IGEN_RUNNABLE_JAR%;%IGEN_LIB%\*"
 
-set RUNNABLE_CLASS=org.ifolks.generator.bash.launcher.MainLauncher
+set "RUNNABLE_CLASS=org.ifolks.generator.bash.launcher.MainLauncher"
 
 echo current directory : %CD%
 echo generator home : %IGEN_HOME%
@@ -45,7 +46,7 @@ echo.
 goto ERROR
 
 :OK_IGEN_HOME
-if exist "%IGEN_HOME%\bin\IGEN.bat" goto CHECK_IGEN_HOME
+if exist "%IGEN_HOME%\bin\igen.bat" goto CHECK_IGEN_HOME
 
 echo.
 echo ERROR: IGEN_HOME is set to an invalid directory.
@@ -58,25 +59,28 @@ goto ERROR
 @REM ==== END VALIDATION ====
 :CHECK_IGEN_HOME
 
-
-:GET_IGEN_CMD_LINE_ARGS
 @REM ==== START COMMAND LINE ARGS ====
-set IGEN_CMD_LINE_ARGS=%1
-set DATABASE=%2
-
+set "IGEN_CMD=%~1"
+shift
+set "IGEN_EXTRA_ARGS="
+:PARSE_ARGS
+if "%~1"=="" goto RUN
+set "IGEN_EXTRA_ARGS=!IGEN_EXTRA_ARGS! "%~1""
+shift
+goto PARSE_ARGS
 @REM ==== END COMMAND LINE ARGS ====
-
 
 :RUN
 echo start IGEN
-"%JAVA_HOME%\bin\java" -classpath %IGEN_CLASSPATH% %RUNNABLE_CLASS% "%IGEN_CMD_LINE_ARGS%" "%CD%" "%DATABASE%"
+"%JAVA_HOME%\bin\java" -classpath "%IGEN_CLASSPATH%" %RUNNABLE_CLASS% "%IGEN_CMD%" "%CD%"!IGEN_EXTRA_ARGS!
+set "IGEN_EXIT_CODE=%ERRORLEVEL%"
 echo end IGEN
 goto END
 
-
-
 :ERROR
 echo FAILED
+set "IGEN_EXIT_CODE=1"
 
 :END
 echo END
+endlocal & exit /b %IGEN_EXIT_CODE%

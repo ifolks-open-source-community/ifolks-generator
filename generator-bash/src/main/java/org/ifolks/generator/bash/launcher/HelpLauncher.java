@@ -22,10 +22,15 @@ public class HelpLauncher {
 	private static final Logger logger = LoggerFactory.getLogger(HelpLauncher.class);
 	
 	public static void main(String[] args) {
+		run(args);
+	}
+
+	public static int run(String[] args) {
 		String version = getGeneratorVersion();
 		String content = getHelpContent();
 		content = content.replace("{0}", version);
 		System.out.println(content);
+		return 0;
 	}
 
 	public static String getGeneratorVersion() {

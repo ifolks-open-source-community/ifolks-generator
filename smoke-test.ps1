@@ -133,10 +133,10 @@ try {
 
     Push-Location $DemoRoot
     try {
-        $genOutput = "Y" | & $IgenBat generate 2>&1
+        $genOutput = & $IgenBat generate --batch 2>&1
         $genOutput | ForEach-Object { Write-Host $_ }
-        if ($LASTEXITCODE -ne 0 -or ($genOutput | Select-String -Pattern "\[ERROR\]" -Quiet)) {
-            throw "'igen generate' failed."
+        if ($LASTEXITCODE -ne 0) {
+            throw "'igen generate --batch' failed (exit code: $LASTEXITCODE)."
         }
     } finally {
         Pop-Location

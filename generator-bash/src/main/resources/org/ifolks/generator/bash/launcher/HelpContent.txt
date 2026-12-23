@@ -2,6 +2,8 @@ You are using iFolks generator version {0}
 
 Use one of the following commands :
 . init : to setup a project from scratch.
-. generate : to write lines of code once your skeleton.xml file has been edited.
+. generate [options] : to write lines of code once your skeleton.xml file has been edited.
+    --batch, --yes, -y : continue automatically on validation warnings without prompting.
+    --fail-on-warning  : fail with a non-zero exit code if validation emits any warning.
 
 Visit our web site : generator.ifolks.org for more information.
