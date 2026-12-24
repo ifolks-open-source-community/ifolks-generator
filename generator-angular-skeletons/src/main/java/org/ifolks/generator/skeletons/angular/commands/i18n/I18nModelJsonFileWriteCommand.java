@@ -2,6 +2,7 @@ package org.ifolks.generator.skeletons.angular.commands.i18n;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.LinkedHashMap;
 
 import org.ifolks.generator.model.domain.Package;
 import org.ifolks.generator.model.domain.Project;
@@ -20,25 +21,23 @@ public class I18nModelJsonFileWriteCommand extends JsonFileWriteCommand {
 		this.project = project;
 	}
 
-	@Override
-	protected void writeContent() throws IOException {
-		writeLine("{");
-		boolean first = true;
-
+	/**
+	 * Collects all active model i18n keys and their default-locale labels in deterministic order.
+	 */
+	public static LinkedHashMap<String, String> collectModelEntries(Project project) {
+		LinkedHashMap<String, String> entries = new LinkedHashMap<>();
+		if (project == null || project.model == null || project.model.packages == null) {
+			return entries;
+		}
 		for (Package myPackage : project.model.packages) {
 			if (myPackage.beans != null) {
 				for (Bean bean : myPackage.beans) {
-					if (!first) {
-						writeLine(",");
-					}
-					first = false;
-					writeLine("  \"" + bean.objectName + "List\": \"" + escapeJson(bean.listRendering) + "\",");
-					write("  \"" + bean.objectName + "Details\": \"" + escapeJson(bean.detailRendering) + "\"");
+					entries.put(bean.objectName + "List", bean.listRendering != null ? bean.listRendering : "");
+					entries.put(bean.objectName + "Details", bean.detailRendering != null ? bean.detailRendering : "");
 
 					if (bean.formBean != null && bean.formBean.properties != null) {
 						for (ViewProperty property : bean.formBean.properties) {
-							writeLine(",");
-							write("  \"" + bean.objectName + property.capName + "\": \"" + escapeJson(property.rendering) + "\"");
+							entries.put(bean.objectName + property.capName, property.rendering != null ? property.rendering : "");
 						}
 					}
 				}
@@ -48,28 +47,19 @@ public class I18nModelJsonFileWriteCommand extends JsonFileWriteCommand {
 				for (Enumeration enumeration : myPackage.enumerations) {
 					if (enumeration.items != null) {
 						for (EnumItem item : enumeration.items) {
-							if (!first) {
-								writeLine(",");
-							}
-							first = false;
 							String label = (item.label != null && !item.label.isEmpty()) ? item.label : item.name;
-							write("  \"" + enumeration.name + "." + item.name + "\": \"" + escapeJson(label) + "\"");
+							entries.put(enumeration.name + "." + item.name, label != null ? label : "");
 						}
 					}
 				}
 			}
 		}
-
-		if (!first) {
-			skipLine();
-		}
-		writeLine("}");
+		return entries;
 	}
 
-	private String escapeJson(String value) {
-		if (value == null) {
-			return "";
-		}
-		return value.replace("\"", "\\\"");
+	@Override
+	protected void writeContent() throws IOException {
+		LinkedHashMap<String, String> entries = collectModelEntries(project);
+		write(I18nJsonHelper.formatFlatJsonObject(entries, "\n"));
 	}
 }
