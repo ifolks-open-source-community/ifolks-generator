@@ -39,11 +39,44 @@ public class CodeGeneratorLauncher {
 	 *            detected
 	 */
 	public static void main(String[] args) {
+		int exitCode = run(args);
+		if (exitCode != 0) {
+			System.exit(exitCode);
+		}
+	}
 
-		if (args.length < 1) {
-			throw new IllegalArgumentException("Path is Mandatory");
+	public static int run(String[] args) {
+
+		if (args == null || args.length < 1 || args[0] == null || args[0].isBlank()) {
+			logger.error("Path is Mandatory");
+			return 1;
 		}
 		String folderPath = args[0];
+		boolean batch = false;
+		boolean failOnWarning = false;
+
+		for (int i = 1; i < args.length; i++) {
+			String arg = args[i];
+			if (arg == null || arg.isBlank()) {
+				continue;
+			}
+			switch (arg) {
+			case "--batch":
+			case "--yes":
+			case "-y":
+				batch = true;
+				break;
+			case "--fail-on-warning":
+				failOnWarning = true;
+				break;
+			default:
+				if (arg.startsWith("-")) {
+					logger.error("Unknown option for generate command: " + arg);
+					return 1;
+				}
+				break;
+			}
+		}
 
 		try (ConfigurableApplicationContext appContext = new AnnotationConfigApplicationContext(ApplicationConfig.class);) {
 			logger.info("Context loaded");
@@ -57,17 +90,20 @@ public class CodeGeneratorLauncher {
 				ProjectLoader projectLoader = appContext.getBean(ProjectLoader.class);
 
 				ProjectMetaData projectMetaData = projectMetaDataService.loadProjectMetaData(folderPath);
-				
+
 				ProjectValidationReport report = projectMetaDataService.validate(projectMetaData);
-				ValidationPrompter.promptOnValidation(report);
-				
+				boolean shouldContinue = ValidationPrompter.promptOnValidation(report, batch, failOnWarning);
+				if (!shouldContinue) {
+					return 0;
+				}
+
 				project = projectLoader.loadProject(projectMetaData);
 
 				logger.info("loading project " + project.projectName + " completed");
 
 			} catch (Exception e) {
 				logger.error("failed", e);
-				return;
+				return 1;
 			}
 
 			try {
@@ -80,8 +116,13 @@ public class CodeGeneratorLauncher {
 
 			} catch (Exception e) {
 				logger.error("failed", e);
-				return;
+				return 1;
 			}
+		} catch (Exception e) {
+			logger.error("failed", e);
+			return 1;
 		}
+
+		return 0;
 	}
 }

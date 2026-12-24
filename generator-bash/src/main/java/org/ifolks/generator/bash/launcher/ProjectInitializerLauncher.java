@@ -45,60 +45,73 @@ public class ProjectInitializerLauncher {
 	 * @param args 9->your database connection password
 	 */
 	public static void main(String[] args) {
-		
-		if (args.length < 10) {
-			throw new IllegalArgumentException("10 arguments are mandatory");
+		int exitCode = run(args);
+		if (exitCode != 0) {
+			System.exit(exitCode);
 		}
-				
+	}
+
+	public static int run(String[] args) {
+
+		if (args == null || args.length < 10) {
+			logger.error("10 arguments are mandatory");
+			return 1;
+		}
+
 		try (ConfigurableApplicationContext appContext = new AnnotationConfigApplicationContext(ApplicationConfig.class);) {
 			logger.info("Context loaded");
-			
+
 			ProjectMetaData projectMetaData = buildProjectMetaData(args);
 			DataSourceMetaData datasource = buildDataSource(args);
 			projectMetaData.setDataSource(datasource);
-			
+
 			Project project;
-			
-			CodeGenerator codeGenerator = appContext.getBean(CodeGenerator.class);			
-			
+
+			CodeGenerator codeGenerator = appContext.getBean(CodeGenerator.class);
+
 			try {
 				logger.info("start persisting project");
-				
+
 				ProjectMetaDataService projectMetaDataService = appContext.getBean(ProjectMetaDataService.class);
-				projectMetaDataService.initProjectMetaData(projectMetaData);				
-				
+				projectMetaDataService.initProjectMetaData(projectMetaData);
+
 				logger.info("persisting project completed");
-					
+
 			} catch (Exception e) {
 				logger.error("failed", e);
-				return;
+				return 1;
 			}
-			
+
 			try {
 				logger.info("start loading project");
-				
+
 				ProjectLoader projectLoader = appContext.getBean(ProjectLoader.class);
 				project = projectLoader.loadProject(projectMetaData);
-				
+
 				logger.info("loading project " + project.projectName + " completed");
-					
+
 			} catch (Exception e) {
 				logger.error("failed", e);
-				return;
+				return 1;
 			}
-			
+
 			try {
 				logger.info("start initializing project skeleton");
-				
+
 				codeGenerator.initProject(project);
-				
+
 				logger.info("initializing project skeleton completed");
-				
+
 			} catch (Exception e) {
 				logger.error("failed", e);
-				return;
+				return 1;
 			}
+		} catch (Exception e) {
+			logger.error("failed", e);
+			return 1;
 		}
+
+		return 0;
 	}
 
 

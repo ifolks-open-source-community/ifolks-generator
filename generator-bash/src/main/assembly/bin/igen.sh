@@ -7,27 +7,27 @@
 
 
 IGEN_RUNNABLE_JAR="$IGEN_HOME/boot/*"
-IGEN_LIB=$IGEN_HOME/lib
+IGEN_LIB="$IGEN_HOME/lib"
 IGEN_CLASSPATH="$IGEN_RUNNABLE_JAR:$IGEN_LIB/*"
 
 RUNNABLE_CLASS="org.ifolks.generator.bash.launcher.MainLauncher"
 
-echo current directory : $PWD
-echo generator home : $IGEN_HOME
-echo java home : $JAVA_HOME
+echo "current directory : $PWD"
+echo "generator home : $IGEN_HOME"
+echo "java home : $JAVA_HOME"
 
-IGEN_CMD_LINE_ARGS=$1
-DATABASE=$2
+IGEN_CMD="$1"
+if [ $# -gt 0 ]; then
+  shift
+fi
 
 RUN(){
   echo "start IGEN"
-  echo "to exec: $JAVA_HOME/bin/java -classpath $IGEN_CLASSPATH $RUNNABLE_CLASS $IGEN_CMD_LINE_ARGS $PWD $DATABASE"
-  eval "$JAVA_HOME/bin/java -classpath $IGEN_CLASSPATH $RUNNABLE_CLASS $IGEN_CMD_LINE_ARGS $PWD $DATABASE"
+  "$JAVA_HOME/bin/java" -classpath "$IGEN_CLASSPATH" "$RUNNABLE_CLASS" "$IGEN_CMD" "$PWD" "$@"
+  IGEN_EXIT_CODE=$?
   echo "end IGEN"
-  END
+  END "$IGEN_EXIT_CODE"
 }
-
-
 
 ERROR(){
   echo "FAILED"
@@ -36,6 +36,7 @@ ERROR(){
 
 END(){
   echo "END"
+  exit "${1:-0}"
 }
 
 # ==== START VALIDATION ====
@@ -45,8 +46,8 @@ if [ ! -z "$JAVA_HOME" ]; then
 
     if [ ! -z "$IGEN_HOME" ]; then
 
-      if [ -f "$IGEN_HOME/bin/IGEN.sh" ]; then
-        RUN
+      if [ -f "$IGEN_HOME/bin/igen.sh" ] || [ -f "$IGEN_HOME/bin/IGEN.sh" ]; then
+        RUN "$@"
       else
         echo "ERROR: IGEN_HOME is set to an invalid directory."
         echo "IGEN_HOME = $IGEN_HOME"
@@ -58,7 +59,7 @@ if [ ! -z "$JAVA_HOME" ]; then
     else
       echo "ERROR: IGEN_HOME not found in your environment."
       echo "Please set the IGEN_HOME variable in your environment to match the"
-      echo "location of the ifolks generator installation"
+      echo "location of your ifolks generator installation"
       ERROR
     fi
 
