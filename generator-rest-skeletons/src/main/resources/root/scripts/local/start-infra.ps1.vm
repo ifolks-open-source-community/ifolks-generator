@@ -1,0 +1,129 @@
+#[[# start-infra.ps1
+# Idempotent startup of local portable infrastructure (PostgreSQL)
+
+param(
+    [int]$PostgresPort = ]]##{if}($project.dataSource && $project.dataSource.port && !$project.dataSource.port.isEmpty())${project.dataSource.port}#{else}5432#{end}#[[
+)
+
+$ErrorActionPreference = "Stop"
+$global:LASTEXITCODE = 0
+
+function Test-PortListening {
+    param([int]$Port)
+    $conn = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue
+    if ($null -ne $conn) {
+        return $true
+    }
+    $client = New-Object System.Net.Sockets.TcpClient
+    try {
+        $iar = $client.BeginConnect("127.0.0.1", $Port, $null, $null)
+        if ($iar.AsyncWaitHandle.WaitOne(150, $false) -and $client.Connected) {
+            return $true
+        }
+    } catch {
+        # Port closed
+    } finally {
+        $client.Close()
+    }
+    return $false
+}
+
+function Wait-PortListening {
+    param(
+        [int]$Port,
+        [string]$ServiceName,
+        [int]$TimeoutSeconds = 40
+    )
+    $elapsed = 0
+    while ($elapsed -lt $TimeoutSeconds) {
+        if (Test-PortListening -Port $Port) {
+            Write-Host "[OK] $ServiceName is ready on port $Port." -ForegroundColor Green
+            return $true
+        }
+        Start-Sleep -Seconds 1
+        $elapsed += 1
+    }
+    throw "$ServiceName is still not listening on port $Port after ${TimeoutSeconds}s."
+}
+
+Write-Host "=== Checking local infrastructure (PostgreSQL:$PostgresPort) ===" -ForegroundColor Cyan
+
+if (Test-PortListening -Port $PostgresPort) {
+    Write-Host "[OK] PostgreSQL is already listening on port $PostgresPort." -ForegroundColor Green
+    $global:LASTEXITCODE = 0
+    exit 0
+}
+
+if (Get-Process -Name "postgres" -ErrorAction SilentlyContinue) {
+    Write-Host "A PostgreSQL process is already starting/recovering. Waiting for port $PostgresPort..." -ForegroundColor Yellow
+    [void](Wait-PortListening -Port $PostgresPort -ServiceName "PostgreSQL" -TimeoutSeconds 40)
+    $global:LASTEXITCODE = 0
+    exit 0
+}
+
+Write-Host "PostgreSQL is not listening on port $PostgresPort. Looking for a portable installation..." -ForegroundColor Yellow
+
+$CandidatePgDirs = @()
+if (-not [string]::IsNullOrWhiteSpace($env:IFOLKS_POSTGRES_HOME)) {
+    $CandidatePgDirs += $env:IFOLKS_POSTGRES_HOME
+}
+$CandidatePgDirs += (Join-Path $HOME "dev\binaries\postgres")
+$CandidatePgDirs += (Join-Path $HOME "dev\binaries\pgsql")
+
+$ResolvedPgDir = $null
+foreach ($dir in $CandidatePgDirs) {
+    if ((Test-Path (Join-Path $dir "start.ps1")) -or
+        (Test-Path (Join-Path $dir "start.bat")) -or
+        (Test-Path (Join-Path $dir "bin\postgres.exe")) -or
+        (Test-Path (Join-Path $dir "bin\pg_ctl.exe"))) {
+        $ResolvedPgDir = $dir
+        break
+    }
+}
+
+if (-not $ResolvedPgDir) {
+    throw "PostgreSQL is not listening on port $PostgresPort and no portable installation was found in IFOLKS_POSTGRES_HOME, '$HOME\dev\binaries\postgres', or '$HOME\dev\binaries\pgsql'."
+}
+
+$PgStartPs1  = Join-Path $ResolvedPgDir "start.ps1"
+$PgStartBat  = Join-Path $ResolvedPgDir "start.bat"
+$PostgresExe = Join-Path $ResolvedPgDir "bin\postgres.exe"
+$PgCtlExe    = Join-Path $ResolvedPgDir "bin\pg_ctl.exe"
+
+if (Test-Path $PgStartPs1) {
+    Write-Host "Starting portable PostgreSQL via $PgStartPs1..." -ForegroundColor Cyan
+    $global:LASTEXITCODE = 0
+    & $PgStartPs1
+} elseif (Test-Path $PgStartBat) {
+    Write-Host "Starting portable PostgreSQL via $PgStartBat..." -ForegroundColor Cyan
+    Start-Process -FilePath $PgStartBat -WorkingDirectory $ResolvedPgDir
+} else {
+    $CandidateDataDirs = @()
+    if (-not [string]::IsNullOrWhiteSpace($env:IFOLKS_POSTGRES_DATA)) {
+        $CandidateDataDirs += $env:IFOLKS_POSTGRES_DATA
+    }
+    $CandidateDataDirs += (Join-Path $HOME "dev\data\postgres")
+    $CandidateDataDirs += (Join-Path $ResolvedPgDir "data")
+
+    $PgDataDir = $CandidateDataDirs | Where-Object { Test-Path (Join-Path $_ "PG_VERSION") } | Select-Object -First 1
+    if (-not $PgDataDir) {
+        throw "PostgreSQL binaries found in '$ResolvedPgDir', but no initialized data cluster (PG_VERSION) was found in IFOLKS_POSTGRES_DATA, '$HOME\dev\data\postgres', or '$ResolvedPgDir\data'."
+    }
+    $PidFile = Join-Path $PgDataDir "postmaster.pid"
+    if ((Test-Path $PidFile) -and -not (Get-Process -Name "postgres" -ErrorAction SilentlyContinue)) {
+        Remove-Item -Force $PidFile -ErrorAction SilentlyContinue
+    }
+    if (Test-Path $PostgresExe) {
+        Write-Host "Starting portable PostgreSQL in a dedicated window ($PgDataDir)..." -ForegroundColor Cyan
+        Start-Process -FilePath "cmd.exe" -WorkingDirectory $ResolvedPgDir -ArgumentList "/c", "title PostgreSQL ($PostgresPort) && `"$PostgresExe`" -D `"$PgDataDir`""
+    } else {
+        $PgLogFile = Join-Path (Split-Path -Parent $PgDataDir) "postgresql.log"
+        Write-Host "Starting portable PostgreSQL via pg_ctl ($PgDataDir)..." -ForegroundColor Cyan
+        & $PgCtlExe -D $PgDataDir -l $PgLogFile start | Out-Null
+    }
+}
+
+[void](Wait-PortListening -Port $PostgresPort -ServiceName "PostgreSQL" -TimeoutSeconds 40)
+$global:LASTEXITCODE = 0
+exit 0
+]]#

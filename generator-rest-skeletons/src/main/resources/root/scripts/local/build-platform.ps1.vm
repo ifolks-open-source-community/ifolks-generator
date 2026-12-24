@@ -1,0 +1,58 @@
+#[[# build-platform.ps1
+# Builds the local backend (Maven) and frontend (Angular, if present)
+
+param(
+    [switch]$SkipTests
+)
+
+$ErrorActionPreference = "Stop"
+
+$ProjectName = "]]#${project.projectName}#[[";
+$ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$RootPath = (Resolve-Path (Join-Path $ScriptDir "..\..")).Path
+$UiDir = Join-Path $RootPath "$ProjectName-ui"
+
+Write-Host "=== Building $ProjectName platform ($RootPath) ===" -ForegroundColor Cyan
+
+Write-Host "-> Building Maven backend..." -ForegroundColor Yellow
+$mvnArgs = @("-f", (Join-Path $RootPath "pom.xml"), "clean", "install")
+if ($SkipTests) {
+    $mvnArgs += "-DskipTests"
+}
+& mvn @mvnArgs
+if ($LASTEXITCODE -ne 0) {
+    throw "Backend Maven build failed (exit code: $LASTEXITCODE)."
+}
+
+if (Test-Path (Join-Path $UiDir "package.json")) {
+    if (-not (Test-Path (Join-Path $UiDir "node_modules"))) {
+        if (Test-Path (Join-Path $UiDir "package-lock.json")) {
+            Write-Host "-> Installing frontend dependencies (npm ci)..." -ForegroundColor Yellow
+            npm --prefix $UiDir ci
+        } else {
+            Write-Host "-> Installing frontend dependencies (npm install)..." -ForegroundColor Yellow
+            npm --prefix $UiDir install
+        }
+        if ($LASTEXITCODE -ne 0) {
+            throw "Frontend dependency installation failed (exit code: $LASTEXITCODE)."
+        }
+    }
+
+    Write-Host "-> Building Angular frontend..." -ForegroundColor Yellow
+    npm --prefix $UiDir run build
+    if ($LASTEXITCODE -ne 0) {
+        throw "Frontend 'npm run build' failed (exit code: $LASTEXITCODE)."
+    }
+
+    if (-not $SkipTests) {
+        Write-Host "-> Running Angular frontend unit tests..." -ForegroundColor Yellow
+        npm --prefix $UiDir test -- --watch=false
+        if ($LASTEXITCODE -ne 0) {
+            throw "Frontend 'npm test' failed (exit code: $LASTEXITCODE)."
+        }
+    }
+}
+
+Write-Host "[OK] $ProjectName build completed successfully!" -ForegroundColor Green
+exit 0
+]]#

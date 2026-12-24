@@ -167,5 +167,29 @@ public class YamlConfigurationInitTest {
 		assertFalse(angularJson.contains("@angular/build:karma"));
 		assertFalse(Files.exists(uiRoot.resolve("src/polyfills.ts")));
 		assertFalse(Files.exists(uiRoot.resolve("src/test.ts")));
+
+		// 7. Layered local platform scripts (GENERATOR-71)
+		Path scriptsDir = tempDir.resolve("scripts/local");
+		String[] expectedScripts = {
+				"start-infra.ps1",
+				"stop-infra.ps1",
+				"build-platform.ps1",
+				"populate-platform.ps1",
+				"start-platform.ps1",
+				"stop-platform.ps1"
+		};
+		for (String scriptName : expectedScripts) {
+			Path scriptPath = scriptsDir.resolve(scriptName);
+			assertTrue(Files.exists(scriptPath), scriptName + " must be initialized under scripts/local/");
+			String content = Files.readString(scriptPath);
+			assertFalse(content.contains("${project."), scriptName + " must not contain unresolved Velocity placeholders");
+			assertFalse(content.contains("#[["), scriptName + " must not leak Velocity literal delimiters");
+			assertFalse(content.contains("]]#"), scriptName + " must not leak Velocity literal delimiters");
+		}
+		String startInfra = Files.readString(scriptsDir.resolve("start-infra.ps1"));
+		assertTrue(startInfra.contains("[int]$PostgresPort = 5432"), "Default Postgres port 5432 must be resolved when unset");
+		String populateScript = Files.readString(scriptsDir.resolve("populate-platform.ps1"));
+		assertTrue(populateScript.contains("$ProjectName = \"" + prefix + "\""));
+		assertTrue(populateScript.contains("$DomainName  = \"" + project.domainName + "\""));
 	}
 }

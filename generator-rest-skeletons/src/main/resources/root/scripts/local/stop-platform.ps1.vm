@@ -1,0 +1,50 @@
+#[[# stop-platform.ps1
+# Stops local application processes (backend & frontend) and optionally stops local portable infrastructure.
+
+param(
+    [switch]$IncludeInfra,
+    [int]$BackendPort = 8080,
+    [int]$FrontendPort = 4200
+)
+
+$ErrorActionPreference = "Stop"
+
+$ProjectName = "]]#${project.projectName}#[[";
+$ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$RootPath = (Resolve-Path (Join-Path $ScriptDir "..\..")).Path
+$UiDir = Join-Path $RootPath "$ProjectName-ui"
+
+$appPorts = @($BackendPort)
+if (Test-Path (Join-Path $UiDir "package.json")) {
+    $appPorts += $FrontendPort
+}
+
+Write-Host "=== Stopping $ProjectName local services (ports: $($appPorts -join ', ')) ===" -ForegroundColor Yellow
+
+foreach ($port in $appPorts) {
+    $connections = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue
+    if ($connections) {
+        $pids = $connections | Select-Object -ExpandProperty OwningProcess -Unique
+        foreach ($procId in $pids) {
+            try {
+                $proc = Get-Process -Id $procId -ErrorAction SilentlyContinue
+                if ($proc) {
+                    Write-Host "Stopping process $procId ($($proc.ProcessName)) on port $port..." -ForegroundColor Cyan
+                    Stop-Process -Id $procId -Force -ErrorAction SilentlyContinue
+                }
+            } catch {
+                Write-Warning "Could not stop process $procId : $_"
+            }
+        }
+    } else {
+        Write-Host "No active service on port $port." -ForegroundColor Gray
+    }
+}
+
+if ($IncludeInfra) {
+    & (Join-Path $ScriptDir "stop-infra.ps1")
+}
+
+Write-Host "[OK] $ProjectName local services stopped!" -ForegroundColor Green
+exit 0
+]]#

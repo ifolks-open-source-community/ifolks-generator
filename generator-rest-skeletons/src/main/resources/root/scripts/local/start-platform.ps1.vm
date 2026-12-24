@@ -1,0 +1,91 @@
+#[[# start-platform.ps1
+# Idempotent startup of the local platform: infrastructure + optional build/DB rebuild + backend + frontend
+
+param(
+    [switch]$Build,
+    [switch]$SkipTests,
+    [switch]$RebuildDb,
+    [string]$PopulationPlan = "init",
+    [int]$BackendPort = 8080,
+    [int]$FrontendPort = 4200
+)
+
+$ErrorActionPreference = "Stop"
+$global:LASTEXITCODE = 0
+
+$ProjectName = "]]#${project.projectName}#[[";
+$ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$RootPath = (Resolve-Path (Join-Path $ScriptDir "..\..")).Path
+$RestDir = Join-Path $RootPath "$ProjectName-rest"
+$UiDir = Join-Path $RootPath "$ProjectName-ui"
+
+function Test-PortListening {
+    param([int]$Port)
+    $conn = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue
+    if ($null -ne $conn) {
+        return $true
+    }
+    $client = New-Object System.Net.Sockets.TcpClient
+    try {
+        $iar = $client.BeginConnect("127.0.0.1", $Port, $null, $null)
+        if ($iar.AsyncWaitHandle.WaitOne(150, $false) -and $client.Connected) {
+            return $true
+        }
+    } catch {
+        # Port closed
+    } finally {
+        $client.Close()
+    }
+    return $false
+}
+
+Write-Host "=== Starting $ProjectName local platform ===" -ForegroundColor Cyan
+
+# 1. Optional build
+if ($Build) {
+    $buildParams = @{}
+    if ($SkipTests) {
+        $buildParams["SkipTests"] = $true
+    }
+    & (Join-Path $ScriptDir "build-platform.ps1") @buildParams
+    if ($LASTEXITCODE -ne 0) {
+        throw "Platform build failed."
+    }
+}
+
+# 2. Infrastructure (PostgreSQL)
+& (Join-Path $ScriptDir "start-infra.ps1")
+if ($LASTEXITCODE -ne 0) {
+    throw "Infrastructure startup failed."
+}
+
+# 3. Optional database rebuild & population
+if ($RebuildDb) {
+    & (Join-Path $ScriptDir "populate-platform.ps1") -PopulationPlan $PopulationPlan -BackendPort $BackendPort
+    if ($LASTEXITCODE -ne 0) {
+        throw "Database rebuild & population failed."
+    }
+}
+
+# 4. Backend REST server
+if (Test-PortListening -Port $BackendPort) {
+    Write-Host "[OK] $ProjectName backend is already listening on port $BackendPort." -ForegroundColor Green
+} else {
+    Write-Host "Starting $ProjectName backend on port $BackendPort..." -ForegroundColor Cyan
+    Start-Process cmd.exe -ArgumentList "/k", "title $ProjectName Backend ($BackendPort) && echo Starting $ProjectName Backend ($BackendPort)... && cd /d `"$RestDir`" && mvn spring-boot:run `"-Dspring-boot.run.jvmArguments=-Dspring.profiles.active=local`""
+}
+
+# 5. Frontend Angular server (if UI module exists)
+if (Test-Path (Join-Path $UiDir "package.json")) {
+    if (Test-PortListening -Port $FrontendPort) {
+        Write-Host "[OK] $ProjectName frontend is already listening on port $FrontendPort." -ForegroundColor Green
+    } else {
+        Write-Host "Starting $ProjectName frontend on port $FrontendPort..." -ForegroundColor Cyan
+        Start-Process cmd.exe -ArgumentList "/k", "title $ProjectName Frontend ($FrontendPort) && echo Starting $ProjectName Frontend ($FrontendPort)... && cd /d `"$UiDir`" && npm start"
+    }
+}
+
+Write-Host "[OK] $ProjectName local platform launch triggered!" -ForegroundColor Green
+$global:LASTEXITCODE = 0
+exit 0
+]]#
