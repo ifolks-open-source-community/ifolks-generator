@@ -1,10 +1,26 @@
 param(
     [string]$DemoPath = (Join-Path $PSScriptRoot "..\ifolks-demo"),
     [switch]$SkipGeneratorBuild,
-    [switch]$SkipPopulator
+    [switch]$SkipPopulator,
+    [switch]$Pause,
+    [switch]$NoPause
 )
 
 $ErrorActionPreference = "Stop"
+$SmokeFailed = $false
+
+function Test-LaunchedFromExplorer {
+    try {
+        $parentId = (Get-CimInstance Win32_Process -Filter "ProcessId = $PID" -ErrorAction SilentlyContinue).ParentProcessId
+        if ($parentId) {
+            $parent = Get-Process -Id $parentId -ErrorAction SilentlyContinue
+            return ($parent -and $parent.ProcessName -ieq "explorer")
+        }
+    } catch {
+        # Ignore and assume interactive terminal
+    }
+    return $false
+}
 
 function Write-Step([string]$Title) {
     Write-Host ""
@@ -33,45 +49,50 @@ function Test-PortListening([int]$Port) {
 }
 
 $GeneratorRoot = (Resolve-Path $PSScriptRoot).Path
-if (-not (Test-Path $DemoPath)) {
-    throw "Demo directory not found at: $DemoPath"
-}
-$DemoRoot = (Resolve-Path $DemoPath).Path
-
-if (-not (Test-Path (Join-Path $DemoRoot ".git"))) {
-    throw "Demo directory is not a Git repository: $DemoRoot"
-}
-
-Write-Step "0. Pre-flight Checks"
-$initialGitStatus = git -C $DemoRoot status --porcelain
-if ($LASTEXITCODE -ne 0) {
-    throw "Failed to check git status in $DemoRoot"
-}
-if ($initialGitStatus) {
-    Write-Host "Demo repository has uncommitted changes:" -ForegroundColor Red
-    Write-Host ($initialGitStatus | Out-String)
-    throw "Aborting smoke test: $DemoRoot must have a clean working tree before running."
-}
-
-if (-not $env:JAVA_HOME -or -not (Test-Path (Join-Path $env:JAVA_HOME "bin\java.exe"))) {
-    $javaCmd = Get-Command java -ErrorAction SilentlyContinue
-    if (-not $javaCmd) {
-        throw "JAVA_HOME is not set and 'java' was not found in PATH."
-    }
-    $env:JAVA_HOME = Split-Path (Split-Path $javaCmd.Source -Parent) -Parent
-}
-Write-Host "Generator Root : $GeneratorRoot"
-Write-Host "Demo Root      : $DemoRoot"
-Write-Host "JAVA_HOME      : $env:JAVA_HOME"
-
-$TempRoot = Join-Path ([System.IO.Path]::GetTempPath()) "ifolks-smoke-test-$PID"
-$NodeModulesCache = Join-Path $TempRoot "node_modules_cache"
-$NodeModulesPath = Join-Path $DemoRoot "demo-ui\node_modules"
+$DemoRoot = $null
+$TempRoot = $null
+$NodeModulesCache = $null
+$NodeModulesPath = $null
 $StartedLocalInfra = $false
 
-New-Item -ItemType Directory -Path $TempRoot -Force | Out-Null
-
 try {
+    if (-not (Test-Path $DemoPath)) {
+        throw "Demo directory not found at: $DemoPath"
+    }
+    $DemoRoot = (Resolve-Path $DemoPath).Path
+
+    if (-not (Test-Path (Join-Path $DemoRoot ".git"))) {
+        throw "Demo directory is not a Git repository: $DemoRoot"
+    }
+
+    Write-Step "0. Pre-flight Checks"
+    $initialGitStatus = git -C $DemoRoot status --porcelain
+    if ($LASTEXITCODE -ne 0) {
+        throw "Failed to check git status in $DemoRoot"
+    }
+    if ($initialGitStatus) {
+        Write-Host "Demo repository has uncommitted changes:" -ForegroundColor Red
+        Write-Host ($initialGitStatus | Out-String)
+        throw "Aborting smoke test: $DemoRoot must have a clean working tree before running."
+    }
+
+    if (-not $env:JAVA_HOME -or -not (Test-Path (Join-Path $env:JAVA_HOME "bin\java.exe"))) {
+        $javaCmd = Get-Command java -ErrorAction SilentlyContinue
+        if (-not $javaCmd) {
+            throw "JAVA_HOME is not set and 'java' was not found in PATH."
+        }
+        $env:JAVA_HOME = Split-Path (Split-Path $javaCmd.Source -Parent) -Parent
+    }
+    Write-Host "Generator Root : $GeneratorRoot"
+    Write-Host "Demo Root      : $DemoRoot"
+    Write-Host "JAVA_HOME      : $env:JAVA_HOME"
+
+    $TempRoot = Join-Path ([System.IO.Path]::GetTempPath()) "ifolks-smoke-test-$PID"
+    $NodeModulesCache = Join-Path $TempRoot "node_modules_cache"
+    $NodeModulesPath = Join-Path $DemoRoot "demo-ui\node_modules"
+
+    New-Item -ItemType Directory -Path $TempRoot -Force | Out-Null
+
     Write-Step "1. Build ifolks-generator & Prepare IGEN CLI Distribution"
     if (-not $SkipGeneratorBuild) {
         mvn -f (Join-Path $GeneratorRoot "pom.xml") clean install
@@ -249,8 +270,14 @@ try {
     Write-Host "================================================================================" -ForegroundColor Green
     Write-Host " SMOKE TEST PASSED SUCCESSFULLY! (0 Git diff, all Backend/DB/UI checks green)" -ForegroundColor Green
     Write-Host "================================================================================" -ForegroundColor Green
+} catch {
+    $SmokeFailed = $true
+    Write-Host ""
+    Write-Host "================================================================================" -ForegroundColor Red
+    Write-Host " SMOKE TEST FAILED: $($_.Exception.Message)" -ForegroundColor Red
+    Write-Host "================================================================================" -ForegroundColor Red
 } finally {
-    if ($StartedLocalInfra) {
+    if ($StartedLocalInfra -and $DemoRoot) {
         $stopInfraScript = Join-Path $DemoRoot "scripts\local\stop-infra.ps1"
         if (Test-Path $stopInfraScript) {
             Write-Host "Stopping local portable PostgreSQL started by smoke-test..." -ForegroundColor Yellow
@@ -261,12 +288,22 @@ try {
             }
         }
     }
-    if ((Test-Path $NodeModulesCache) -and -not (Test-Path $NodeModulesPath)) {
-        if (Test-Path (Join-Path $DemoRoot "demo-ui")) {
+    if ($NodeModulesCache -and $NodeModulesPath -and (Test-Path $NodeModulesCache) -and -not (Test-Path $NodeModulesPath)) {
+        if ($DemoRoot -and (Test-Path (Join-Path $DemoRoot "demo-ui"))) {
             Move-Item -Path $NodeModulesCache -Destination $NodeModulesPath -Force -ErrorAction SilentlyContinue
         }
     }
-    if (Test-Path $TempRoot) {
+    if ($TempRoot -and (Test-Path $TempRoot)) {
         Remove-Item -Path $TempRoot -Recurse -Force -ErrorAction SilentlyContinue
     }
+}
+
+$shouldPause = $Pause -or (-not $NoPause -and [Environment]::UserInteractive -and -not [Console]::IsInputRedirected -and (Test-LaunchedFromExplorer))
+if ($shouldPause) {
+    Write-Host ""
+    [void](Read-Host "Press Enter to close this window")
+}
+
+if ($SmokeFailed) {
+    exit 1
 }
