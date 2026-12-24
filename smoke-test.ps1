@@ -195,6 +195,7 @@ try {
         "demo-ui/src/assets/i18n/model_fr_FR.json",
         "demo-ui/src/app/core/services/I18nService.spec.ts",
         "demo-populator/src/main/resources/population/plans/init",
+        "demo-components/src/main/java/org/ifolks/demo/components/processor/organizations/OrganizationProcessor.java",
         "demo-tests/src/test/resources/junit/data",
         "demo-tests/src/test/java/org/ifolks/demo/junit/DemoFunctionalTest.java"
     )
