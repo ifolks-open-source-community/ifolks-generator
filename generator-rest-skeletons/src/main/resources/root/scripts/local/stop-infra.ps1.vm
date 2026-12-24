@@ -1,0 +1,49 @@
+#[[# stop-infra.ps1
+# Clean transactional stop of local portable infrastructure (PostgreSQL only; leaves Windows services untouched)
+
+$ErrorActionPreference = "Stop"
+$global:LASTEXITCODE = 0
+
+Write-Host "=== Stopping local portable infrastructure (PostgreSQL) ===" -ForegroundColor Yellow
+
+$CandidatePgDirs = @()
+if (-not [string]::IsNullOrWhiteSpace($env:IFOLKS_POSTGRES_HOME)) {
+    $CandidatePgDirs += $env:IFOLKS_POSTGRES_HOME
+}
+$CandidatePgDirs += (Join-Path $HOME "dev\binaries\postgres")
+$CandidatePgDirs += (Join-Path $HOME "dev\binaries\pgsql")
+
+$StoppedPg = $false
+foreach ($dir in $CandidatePgDirs) {
+    $PgStopPs1 = Join-Path $dir "stop.ps1"
+    $PgCtlExe  = Join-Path $dir "bin\pg_ctl.exe"
+    if (Test-Path $PgStopPs1) {
+        Write-Host "Stopping portable PostgreSQL via $PgStopPs1..." -ForegroundColor Cyan
+        & $PgStopPs1
+        $StoppedPg = $true
+        break
+    } elseif (Test-Path $PgCtlExe) {
+        $CandidateDataDirs = @()
+        if (-not [string]::IsNullOrWhiteSpace($env:IFOLKS_POSTGRES_DATA)) {
+            $CandidateDataDirs += $env:IFOLKS_POSTGRES_DATA
+        }
+        $CandidateDataDirs += (Join-Path $HOME "dev\data\postgres")
+        $CandidateDataDirs += (Join-Path $dir "data")
+
+        $PgDataDir = $CandidateDataDirs | Where-Object { Test-Path (Join-Path $_ "postmaster.pid") } | Select-Object -First 1
+        if ($PgDataDir) {
+            Write-Host "Stopping portable PostgreSQL via pg_ctl ($PgDataDir)..." -ForegroundColor Cyan
+            & $PgCtlExe -D $PgDataDir -m fast stop
+            $StoppedPg = $true
+            break
+        }
+    }
+}
+
+if (-not $StoppedPg) {
+    Write-Host "No running portable PostgreSQL instance detected (any Windows service is left untouched)." -ForegroundColor Gray
+}
+
+$global:LASTEXITCODE = 0
+exit 0
+]]#

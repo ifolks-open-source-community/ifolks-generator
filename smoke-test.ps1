@@ -13,6 +13,25 @@ function Write-Step([string]$Title) {
     Write-Host "================================================================================" -ForegroundColor Cyan
 }
 
+function Test-PortListening([int]$Port) {
+    $conn = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue
+    if ($null -ne $conn) {
+        return $true
+    }
+    $client = New-Object System.Net.Sockets.TcpClient
+    try {
+        $iar = $client.BeginConnect("127.0.0.1", $Port, $null, $null)
+        if ($iar.AsyncWaitHandle.WaitOne(150, $false) -and $client.Connected) {
+            return $true
+        }
+    } catch {
+        # Port closed
+    } finally {
+        $client.Close()
+    }
+    return $false
+}
+
 $GeneratorRoot = (Resolve-Path $PSScriptRoot).Path
 if (-not (Test-Path $DemoPath)) {
     throw "Demo directory not found at: $DemoPath"
@@ -48,6 +67,7 @@ Write-Host "JAVA_HOME      : $env:JAVA_HOME"
 $TempRoot = Join-Path ([System.IO.Path]::GetTempPath()) "ifolks-smoke-test-$PID"
 $NodeModulesCache = Join-Path $TempRoot "node_modules_cache"
 $NodeModulesPath = Join-Path $DemoRoot "demo-ui\node_modules"
+$StartedLocalInfra = $false
 
 New-Item -ItemType Directory -Path $TempRoot -Force | Out-Null
 
@@ -182,13 +202,18 @@ try {
     }
 
     if (-not $SkipPopulator) {
-        Write-Host "-> Running Database Rebuild & CSV Population (demo-populator)..." -ForegroundColor Yellow
-        mvn -f (Join-Path $DemoRoot "pom.xml") org.codehaus.mojo:exec-maven-plugin:3.5.0:java -pl demo-populator `
-            "-Dexec.mainClass=org.ifolks.demo.populator.ApplicationStarter" `
-            "-Dexec.cleanupDaemonThreads=false" `
-            "-Dexec.args=--spring.profiles.active=local --workspace-path=$DemoRoot --populate --population-plan-path=init --no-prompt"
+        Write-Host "-> Running Database Rebuild & CSV Population (via generated scripts/local/populate-platform.ps1)..." -ForegroundColor Yellow
+        $wasPostgresListening = Test-PortListening -Port 5432
+        if (-not $wasPostgresListening) {
+            $StartedLocalInfra = $true
+        }
+        $populateScript = Join-Path $DemoRoot "scripts\local\populate-platform.ps1"
+        if (-not (Test-Path $populateScript)) {
+            throw "Generated populate-platform.ps1 not found at: $populateScript"
+        }
+        & $populateScript -PopulationPlan "init"
         if ($LASTEXITCODE -ne 0) {
-            throw "Database build and population (demo-populator) failed."
+            throw "Database build and population (populate-platform.ps1) failed."
         }
     } else {
         Write-Host "Skipping demo-populator (-SkipPopulator)." -ForegroundColor Yellow
@@ -225,6 +250,17 @@ try {
     Write-Host " SMOKE TEST PASSED SUCCESSFULLY! (0 Git diff, all Backend/DB/UI checks green)" -ForegroundColor Green
     Write-Host "================================================================================" -ForegroundColor Green
 } finally {
+    if ($StartedLocalInfra) {
+        $stopInfraScript = Join-Path $DemoRoot "scripts\local\stop-infra.ps1"
+        if (Test-Path $stopInfraScript) {
+            Write-Host "Stopping local portable PostgreSQL started by smoke-test..." -ForegroundColor Yellow
+            try {
+                & $stopInfraScript
+            } catch {
+                Write-Warning "Failed to stop local portable PostgreSQL: $_"
+            }
+        }
+    }
     if ((Test-Path $NodeModulesCache) -and -not (Test-Path $NodeModulesPath)) {
         if (Test-Path (Join-Path $DemoRoot "demo-ui")) {
             Move-Item -Path $NodeModulesCache -Destination $NodeModulesPath -Force -ErrorAction SilentlyContinue

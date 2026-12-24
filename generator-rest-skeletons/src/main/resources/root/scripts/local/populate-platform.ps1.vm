@@ -1,0 +1,51 @@
+#[[# populate-platform.ps1
+# Ensures local PostgreSQL is running, stops the local REST backend if active,
+# and rebuilds/populates the local database via the populator module.
+
+param(
+    [string]$PopulationPlan = "init",
+    [int]$BackendPort = 8080
+)
+
+$ErrorActionPreference = "Stop"
+
+$ProjectName = "]]#${project.projectName}#[[";
+$DomainName  = "]]#${project.domainName}#[[";
+$ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$RootPath = (Resolve-Path (Join-Path $ScriptDir "..\..")).Path
+
+Write-Host "=== Rebuilding & populating $ProjectName local database (plan: $PopulationPlan) ===" -ForegroundColor Cyan
+
+# 1. Ensure local infrastructure is up
+$global:LASTEXITCODE = 0
+& (Join-Path $ScriptDir "start-infra.ps1")
+if ($LASTEXITCODE -ne 0) {
+    throw "Failed to start local infrastructure."
+}
+
+# 2. Stop running backend to avoid DDL locks / stale caches
+$connections = Get-NetTCPConnection -LocalPort $BackendPort -State Listen -ErrorAction SilentlyContinue
+if ($connections) {
+    $pids = $connections | Select-Object -ExpandProperty OwningProcess -Unique
+    foreach ($procId in $pids) {
+        $proc = Get-Process -Id $procId -ErrorAction SilentlyContinue
+        if ($proc) {
+            Write-Host "Stopping active backend on port $BackendPort (PID $procId - $($proc.ProcessName))..." -ForegroundColor Yellow
+            Stop-Process -Id $procId -Force -ErrorAction SilentlyContinue
+        }
+    }
+}
+
+# 3. Execute populator non-interactively in 'local' profile
+Write-Host "-> Executing ${ProjectName}-populator..." -ForegroundColor Yellow
+mvn -f (Join-Path $RootPath "pom.xml") org.codehaus.mojo:exec-maven-plugin:3.5.0:java -pl "${ProjectName}-populator" `
+    "-Dexec.mainClass=${DomainName}.${ProjectName}.populator.ApplicationStarter" `
+    "-Dexec.cleanupDaemonThreads=false" `
+    "-Dexec.args=--spring.profiles.active=local --workspace-path=$RootPath --populate --population-plan-path=$PopulationPlan --no-prompt"
+if ($LASTEXITCODE -ne 0) {
+    throw "Database rebuild & population failed (exit code: $LASTEXITCODE)."
+}
+
+Write-Host "[OK] Local database rebuilt and populated successfully!" -ForegroundColor Green
+exit 0
+]]#
