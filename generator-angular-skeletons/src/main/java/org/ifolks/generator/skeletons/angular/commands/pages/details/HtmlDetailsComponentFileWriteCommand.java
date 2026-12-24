@@ -47,8 +47,12 @@ public class HtmlDetailsComponentFileWriteCommand extends AngularHtmlFileWriteCo
 		writeLine("<div class=\"details-form\" >");
 		writeLine("<form [formGroup]=\"form\" (ngSubmit)=\"update()\">");
 		
-		for (ViewProperty property:bean.formBean.properties) {
-			writeInput(property, bean);
+		for (ViewProperty property:bean.fullViewBean.properties) {
+			if (property.editable) {
+				writeInput(property, bean);
+			} else {
+				writeReadOnlyField(property, bean);
+			}
 		}
 		
 		if (bean.updateEnabled) {

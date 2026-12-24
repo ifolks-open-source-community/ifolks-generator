@@ -1,13 +1,24 @@
 package org.ifolks.generator.components.metadata.factory.impl;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.ifolks.generator.components.metadata.factory.interfaces.FullViewBeanFactory;
+import org.ifolks.generator.components.metadata.factory.interfaces.ViewPropertiesFactory;
 import org.ifolks.generator.model.domain.business.Bean;
 import org.ifolks.generator.model.domain.business.OneToMany;
 import org.ifolks.generator.model.domain.ui.FullViewBean;
+import org.ifolks.generator.model.domain.ui.ViewProperty;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
 @Component("javaFullViewBeanFactory")
 public class JavaFullViewBeanFactory implements FullViewBeanFactory {
+
+	@Autowired
+	@Qualifier("javaViewPropertiesFactory")
+	private ViewPropertiesFactory viewPropertiesFactory;
 
 	@Override
 	public FullViewBean getFullViewBean(Bean bean) {
@@ -20,6 +31,9 @@ public class JavaFullViewBeanFactory implements FullViewBeanFactory {
 		fullViewBean.baseMapperClassName = fullViewBean.className + "BaseMapper";
 		fullViewBean.mapperClassName = fullViewBean.className + "Mapper";
 		fullViewBean.mapperObjectName = fullViewBean.objectName + "Mapper";
+
+		fullViewBean.properties = viewPropertiesFactory.getFullViewProperties(bean);
+		fullViewBean.readOnlyProperties = extractReadOnlyProperties(fullViewBean.properties);
 		
 		return fullViewBean;
 	}
@@ -38,7 +52,22 @@ public class JavaFullViewBeanFactory implements FullViewBeanFactory {
 		fullViewBean.baseMapperClassName = fullViewBean.className + "BaseMapper";
 		fullViewBean.mapperClassName = fullViewBean.className + "Mapper";
 		fullViewBean.mapperObjectName = fullViewBean.objectName + "Mapper";
+
+		fullViewBean.properties = viewPropertiesFactory.getFullViewProperties(oneToMany);
+		fullViewBean.readOnlyProperties = extractReadOnlyProperties(fullViewBean.properties);
 		
 		return fullViewBean;
+	}
+
+	private List<ViewProperty> extractReadOnlyProperties(List<ViewProperty> properties) {
+		List<ViewProperty> readOnly = new ArrayList<>();
+		if (properties != null) {
+			for (ViewProperty property : properties) {
+				if (!property.editable) {
+					readOnly.add(property);
+				}
+			}
+		}
+		return readOnly;
 	}
 }

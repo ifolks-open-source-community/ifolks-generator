@@ -44,8 +44,14 @@ public class HtmlModalComponentFileWriteCommand extends AngularHtmlFileWriteComm
 		writeLine("</button>");
 		writeLine("</div>");
 		writeLine("<section>");
-		for (ViewProperty property:bean.formBean.properties) {
-			writeInput(property, bean);
+		for (ViewProperty property:bean.fullViewBean.properties) {
+			if (property.editable) {
+				writeInput(property, bean);
+			} else {
+				writeLine("@if (view.id != null) {");
+				writeReadOnlyField(property, bean);
+				writeLine("}");
+			}
 		}
 		
 		writeLine("</section>");

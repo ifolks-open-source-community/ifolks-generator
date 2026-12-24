@@ -4,6 +4,9 @@ import java.io.File;
 import java.io.IOException;
 
 import org.ifolks.generator.model.domain.business.Bean;
+import org.ifolks.generator.model.domain.business.Enumeration;
+import org.ifolks.generator.model.domain.ui.ViewProperty;
+import org.ifolks.generator.model.metadata.DataType;
 import org.ifolks.generator.skeletons.commands.impl.typed.JavaFileWriteCommand;
 
 public class BaseFullViewMapperFileWriteCommand extends JavaFileWriteCommand {
@@ -28,6 +31,9 @@ public class BaseFullViewMapperFileWriteCommand extends JavaFileWriteCommand {
 	@Override
 	protected void fetchSpecificImports() {
 
+		javaImports.add("import java.time.OffsetDateTime;");
+		javaImports.add("import java.time.LocalDate;");
+		javaImports.add("import java.math.BigDecimal;");
 		javaImports.add("import org.springframework.beans.factory.annotation.Autowired;");
 		javaImports.add("import org.springframework.stereotype.Component;");
 
@@ -35,6 +41,16 @@ public class BaseFullViewMapperFileWriteCommand extends JavaFileWriteCommand {
 		javaImports.add("import " + this.bean.myPackage.formsPackageName + "." + this.bean.formBean.className + ";");
 		javaImports.add("import " + this.bean.myPackage.formMapperPackageName + "." + this.bean.formBean.mapperClassName + ";");
 		javaImports.add("import " + this.bean.myPackage.fullViewsPackageName + "." + this.bean.fullViewBean.className + ";");
+		if (this.bean.fullViewBean != null && this.bean.fullViewBean.readOnlyProperties != null) {
+			for (ViewProperty property : this.bean.fullViewBean.readOnlyProperties) {
+				if (property.dataType != null && property.dataType.equals(DataType.ENUM) && property.javaType != null) {
+					Enumeration enumeration = this.bean.myPackage.model.findEnumeration(property.javaType);
+					if (enumeration != null) {
+						javaImports.add("import " + enumeration.myPackage.enumsPackageName + "." + enumeration.className + ";");
+					}
+				}
+			}
+		}
 		if (this.bean.isComponent) {
 			javaImports.add("import " + this.bean.parentBean.myPackage.rightsManagerImplPackageName + "." + this.bean.parentBean.rightsManagerClassName + ";");
 			javaImports.add("import " + this.bean.parentBean.myPackage.stateManagerImplPackageName + "." + this.bean.parentBean.stateManagerClassName + ";");
@@ -115,7 +131,20 @@ public class BaseFullViewMapperFileWriteCommand extends JavaFileWriteCommand {
 					+ this.bean.stateManagerObjectName + ".canDelete(" + this.bean.objectName + ");");
 		}		
 		
-		writeLine("return new " + this.bean.fullViewBean.className + "(id, canUpdate, canDelete, form);");
+		if (this.bean.fullViewBean != null && this.bean.fullViewBean.readOnlyProperties != null) {
+			for (ViewProperty property : this.bean.fullViewBean.readOnlyProperties) {
+				writeLine(property.javaType + " " + property.name + " = "
+						+ buildSafeGetterExpression(this.bean.objectName, property.mappingPath) + ";");
+			}
+		}
+
+		write("return new " + this.bean.fullViewBean.className + "(id, canUpdate, canDelete, form");
+		if (this.bean.fullViewBean != null && this.bean.fullViewBean.readOnlyProperties != null) {
+			for (ViewProperty property : this.bean.fullViewBean.readOnlyProperties) {
+				write(", " + property.name);
+			}
+		}
+		writeLine(");");
 		writeLine("}");
 		skipLine();
 		

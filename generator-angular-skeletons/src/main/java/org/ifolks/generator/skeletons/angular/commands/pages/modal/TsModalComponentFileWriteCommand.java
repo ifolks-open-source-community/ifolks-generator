@@ -122,11 +122,7 @@ public class TsModalComponentFileWriteCommand extends TsFileWriteCommand {
         	} else {
         		writeLine(",");
         	}
-        	write(property.name + ":[{value:null");
-        	if (!property.editable) {
-        		write(", disabled:true");
-        	}
-        	write("}");
+        	write(property.name + ":[{value:null}");
         	if (!property.nullable) {
         		write(", Validators.required");
         	}

@@ -136,11 +136,7 @@ public class TsDetailsComponentFileWriteCommand extends TsFileWriteCommand {
         	} else {
         		writeLine(",");
         	}
-        	write(property.name + ":[{value:null");
-        	if (!property.editable) {
-        		write(", disabled:true");
-        	}
-        	write("}");
+        	write(property.name + ":[{value:null}");
         	if (!property.nullable && !property.dataType.equals(DataType.BOOLEAN)) {
         		write(", Validators.required");
         	}

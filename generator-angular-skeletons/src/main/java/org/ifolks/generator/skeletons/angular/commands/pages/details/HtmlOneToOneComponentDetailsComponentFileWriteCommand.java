@@ -53,8 +53,14 @@ public class HtmlOneToOneComponentDetailsComponentFileWriteCommand extends Angul
 		writeLine("<div class=\"details-form\" >");
 		writeLine("<form [formGroup]=\"form\" (ngSubmit)=\"saveOrUpdate()\">");
 		
-		for (ViewProperty property:referenceBean.formBean.properties) {
-			writeInput(property, referenceBean);
+		for (ViewProperty property:referenceBean.fullViewBean.properties) {
+			if (property.editable) {
+				writeInput(property, referenceBean);
+			} else {
+				writeLine("@if (view.id != null) {");
+				writeReadOnlyField(property, referenceBean);
+				writeLine("}");
+			}
 		}
 		
 		writeLine("<mat-dialog-actions>");

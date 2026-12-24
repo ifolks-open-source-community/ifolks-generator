@@ -157,11 +157,23 @@ public class JavaViewPropertiesFactory implements ViewPropertiesFactory {
 		return result;
 	}
 	
-	public List<ViewProperty> getFormProperties(Bean bean) {
+	public List<ViewProperty> getFullViewProperties(Bean bean) {
 		List<ViewProperty> result = new ArrayList<>();
 		
 		for (ViewProperty property:getViewProperties(bean)) {
 			if (property.visibility.isDetailVisible()) {
+				result.add(property);
+			}
+		}
+		
+		return result;
+	}
+
+	public List<ViewProperty> getFormProperties(Bean bean) {
+		List<ViewProperty> result = new ArrayList<>();
+		
+		for (ViewProperty property:getViewProperties(bean)) {
+			if (property.visibility.isDetailVisible() && property.editable) {
 				result.add(property);
 			}
 		}
@@ -192,11 +204,23 @@ public class JavaViewPropertiesFactory implements ViewPropertiesFactory {
 		return result;
 	}
 	
-	public List<ViewProperty> getFormProperties(OneToMany oneToMany) {
+	public List<ViewProperty> getFullViewProperties(OneToMany oneToMany) {
 		List<ViewProperty> result = new ArrayList<>();
 		
 		for (ViewProperty property:getVisibleProperties(oneToMany)) {
 			if (property.visibility.isDetailVisible()) {
+				result.add(property);
+			}
+		}
+		
+		return result;
+	}
+
+	public List<ViewProperty> getFormProperties(OneToMany oneToMany) {
+		List<ViewProperty> result = new ArrayList<>();
+		
+		for (ViewProperty property:getVisibleProperties(oneToMany)) {
+			if (property.visibility.isDetailVisible() && property.editable) {
 				result.add(property);
 			}
 		}

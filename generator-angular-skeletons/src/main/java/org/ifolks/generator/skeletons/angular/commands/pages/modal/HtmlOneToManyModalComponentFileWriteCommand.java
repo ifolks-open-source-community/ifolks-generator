@@ -50,8 +50,14 @@ public class HtmlOneToManyModalComponentFileWriteCommand extends AngularHtmlFile
 		writeLine("</button>");
 		writeLine("</div>");
 		writeLine("<section>");
-		for (ViewProperty property:oneToMany.formBean.properties) {
-			writeInput(property, referenceBean);
+		for (ViewProperty property:oneToMany.fullViewBean.properties) {
+			if (property.editable) {
+				writeInput(property, referenceBean);
+			} else {
+				writeLine("@if (view.id != null) {");
+				writeReadOnlyField(property, referenceBean);
+				writeLine("}");
+			}
 		}
 		
 		writeLine("</section>");

@@ -11,10 +11,14 @@ public interface ViewPropertiesFactory {
 	public List<ViewProperty> getReferenceProperties(Bean bean);
 	
 	public List<ViewProperty> getBasicViewProperties(Bean bean);
+
+	public List<ViewProperty> getFullViewProperties(Bean bean);
 	
 	public List<ViewProperty> getFormProperties(Bean bean);
 	
 	public List<ViewProperty> getBasicViewProperties(OneToMany oneToMany);
+
+	public List<ViewProperty> getFullViewProperties(OneToMany oneToMany);
 	
 	public List<ViewProperty> getFormProperties(OneToMany oneToMany);
 }

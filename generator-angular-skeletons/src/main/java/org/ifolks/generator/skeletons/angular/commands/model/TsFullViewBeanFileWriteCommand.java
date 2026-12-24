@@ -4,6 +4,7 @@ import java.io.File;
 import java.io.IOException;
 
 import org.ifolks.generator.model.domain.business.Bean;
+import org.ifolks.generator.model.domain.ui.ViewProperty;
 import org.ifolks.generator.skeletons.commands.impl.typed.TsFileWriteCommand;
 
 
@@ -54,6 +55,11 @@ super(bean.myPackage.model.project.workspaceFolder + File.separator + bean.myPac
         writeLine("form: " + bean.formBean.className + " = new " + bean.formBean.className + "();");
         writeLine("canUpdate: boolean;");
         writeLine("canDelete: boolean;");
+        if (this.bean.fullViewBean != null && this.bean.fullViewBean.readOnlyProperties != null) {
+            for (ViewProperty property : this.bean.fullViewBean.readOnlyProperties) {
+                writeLine(property.name + ": " + property.tsType + ";");
+            }
+        }
         skipLine();
 
     }

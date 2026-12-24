@@ -131,11 +131,7 @@ public class TsOneToManyModalComponentFileWriteCommand extends TsFileWriteComman
         	} else {
         		writeLine(",");
         	}
-        	write(property.name + ":[{value:null");
-        	if (!property.editable) {
-        		write(", disabled:true");
-        	}
-        	write("}");
+        	write(property.name + ":[{value:null}");
         	if (!property.nullable && !property.dataType.equals(DataType.BOOLEAN)) {
         		write(", Validators.required");
         	}
@@ -213,8 +209,13 @@ public class TsOneToManyModalComponentFileWriteCommand extends TsFileWriteComman
         
         writeLine("let " + parentBean.fullViewBean.objectName + ": " + parentBean.fullViewBean.className + ";"); 
         writeLine("this." + parentBean.serviceObjectName + ".load(this.parentId).subscribe((t) => {" + parentBean.fullViewBean.objectName + "=t;");
-		for (ViewProperty property:parentBean.referenceViewProperties) {
-			writeLine("this.view.form." + oneToMany.referenceProperty.name + property.capName + " = " + parentBean.fullViewBean.objectName + ".form." + property.name + ";");
+		if (oneToMany.referenceProperty.editable) {
+			for (ViewProperty property:parentBean.referenceViewProperties) {
+				String parentValueExpr = property.editable
+						? parentBean.fullViewBean.objectName + ".form." + property.name
+						: parentBean.fullViewBean.objectName + "." + property.name;
+				writeLine("this.view.form." + oneToMany.referenceProperty.name + property.capName + " = " + parentValueExpr + ";");
+			}
 		}
         
         writeLine("this.service.save(this.view.form).subscribe(success => {this.notifications.info(\"operation.completed\");this.dialogRef.close(true);});");

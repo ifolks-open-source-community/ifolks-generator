@@ -35,8 +35,11 @@ public class I18nModelJsonFileWriteCommand extends JsonFileWriteCommand {
 					entries.put(bean.objectName + "List", bean.listRendering != null ? bean.listRendering : "");
 					entries.put(bean.objectName + "Details", bean.detailRendering != null ? bean.detailRendering : "");
 
-					if (bean.formBean != null && bean.formBean.properties != null) {
-						for (ViewProperty property : bean.formBean.properties) {
+					java.util.List<ViewProperty> detailProperties = (bean.fullViewBean != null && bean.fullViewBean.properties != null)
+							? bean.fullViewBean.properties
+							: (bean.formBean != null ? bean.formBean.properties : null);
+					if (detailProperties != null) {
+						for (ViewProperty property : detailProperties) {
 							entries.put(bean.objectName + property.capName, property.rendering != null ? property.rendering : "");
 						}
 					}

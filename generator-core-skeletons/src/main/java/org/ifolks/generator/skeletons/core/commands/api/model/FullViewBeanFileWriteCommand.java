@@ -4,6 +4,9 @@ import java.io.File;
 import java.io.IOException;
 
 import org.ifolks.generator.model.domain.business.Bean;
+import org.ifolks.generator.model.domain.business.Enumeration;
+import org.ifolks.generator.model.domain.ui.ViewProperty;
+import org.ifolks.generator.model.metadata.DataType;
 import org.ifolks.generator.skeletons.commands.impl.typed.JavaFileWriteCommand;
 
 
@@ -29,6 +32,16 @@ public class FullViewBeanFileWriteCommand extends JavaFileWriteCommand {
 		javaImports.add("import java.io.Serializable;");
 		javaImports.add("import jakarta.validation.constraints.NotNull;");
 		javaImports.add("import " + this.bean.myPackage.formsPackageName + "." + this.bean.formBean.className + ";");
+		if (this.bean.fullViewBean != null && this.bean.fullViewBean.readOnlyProperties != null) {
+			for (ViewProperty property : this.bean.fullViewBean.readOnlyProperties) {
+				if (property.dataType != null && property.dataType.equals(DataType.ENUM) && property.javaType != null) {
+					Enumeration enumeration = this.bean.myPackage.model.findEnumeration(property.javaType);
+					if (enumeration != null) {
+						javaImports.add("import " + enumeration.myPackage.enumsPackageName + "." + enumeration.className + ";");
+					}
+				}
+			}
+		}
 	}
 	
 	
@@ -47,7 +60,13 @@ public class FullViewBeanFileWriteCommand extends JavaFileWriteCommand {
 		writeLine(" * <br/>write modifications between specific code marks");
 		writeLine(" * <br/>processed by ifolks-generator");
 		writeLine(" */");
-		writeLine("public record " + this.bean.fullViewBean.className + " (" + bean.idType + " id, boolean canUpdate, boolean canDelete, " + bean.formBean.className + " form) {");
+		write("public record " + this.bean.fullViewBean.className + " (" + bean.idType + " id, boolean canUpdate, boolean canDelete, " + bean.formBean.className + " form");
+		if (this.bean.fullViewBean != null && this.bean.fullViewBean.readOnlyProperties != null) {
+			for (ViewProperty property : this.bean.fullViewBean.readOnlyProperties) {
+				write(", " + property.javaType + " " + property.name);
+			}
+		}
+		writeLine(") {");
 		skipLine();
 		
 		writeNotOverridableContent();

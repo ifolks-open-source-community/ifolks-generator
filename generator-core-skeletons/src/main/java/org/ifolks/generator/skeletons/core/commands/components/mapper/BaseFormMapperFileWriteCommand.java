@@ -68,15 +68,17 @@ public class BaseFormMapperFileWriteCommand extends JavaFileWriteCommand {
 		for (Property property : this.bean.properties) {
 			if (property.referenceBean != null && property.visibility.isDetailVisible() && !property.relation.isComponentLink()) {
 				if (!property.embedded) {
-					boolean test = this.daoSet.add(property.referenceBean.daoObjectName);
-					if (test) {
-						javaImports.add("import " + property.referenceBean.myPackage.DAOInterfacePackageName + "." + property.referenceBean.daoInterfaceName + ";");
+					if (property.editable) {
+						boolean test = this.daoSet.add(property.referenceBean.daoObjectName);
+						if (test) {
+							javaImports.add("import " + property.referenceBean.myPackage.DAOInterfacePackageName + "." + property.referenceBean.daoInterfaceName + ";");
+						}
 					}
-				} else {
+				} else if (hasEditableEmbeddedProperty(property)) {
 					javaImports.add("import " + property.referenceBean.myPackage.omPackageName + "." + property.referenceBean.className + ";");
 					
 					for (Property embeddedProperty:property.referenceBean.properties) {
-						if (embeddedProperty.referenceBean != null && embeddedProperty.visibility.isDetailVisible()) {
+						if (embeddedProperty.referenceBean != null && embeddedProperty.visibility.isDetailVisible() && embeddedProperty.editable) {
 							boolean test = this.daoSet.add(embeddedProperty.referenceBean.daoObjectName);
 							if (test) {
 								javaImports.add("import " + embeddedProperty.referenceBean.myPackage.DAOInterfacePackageName + "." + embeddedProperty.referenceBean.daoInterfaceName + ";");
@@ -117,14 +119,16 @@ public class BaseFormMapperFileWriteCommand extends JavaFileWriteCommand {
 		for (Property property : this.bean.properties) {
 			if (property.referenceBean != null && property.visibility.isDetailVisible() && !property.relation.isComponentLink()) {
 				if (!property.embedded) {
-					boolean test = this.daoSet.add(property.referenceBean.daoObjectName);
-					if (test) {
-						writeLine("@Autowired");
-						writeLine("protected " + property.referenceBean.daoInterfaceName + " " + property.referenceBean.daoObjectName + ";");
+					if (property.editable) {
+						boolean test = this.daoSet.add(property.referenceBean.daoObjectName);
+						if (test) {
+							writeLine("@Autowired");
+							writeLine("protected " + property.referenceBean.daoInterfaceName + " " + property.referenceBean.daoObjectName + ";");
+						}
 					}
-				} else {
+				} else if (hasEditableEmbeddedProperty(property)) {
 					for (Property embeddedProperty:property.referenceBean.properties) {
-						if (embeddedProperty.referenceBean != null && embeddedProperty.visibility.isDetailVisible()) {
+						if (embeddedProperty.referenceBean != null && embeddedProperty.visibility.isDetailVisible() && embeddedProperty.editable) {
 							boolean test = this.daoSet.add(embeddedProperty.referenceBean.daoObjectName);
 							if (test) {
 								writeLine("@Autowired");
@@ -218,12 +222,16 @@ public class BaseFormMapperFileWriteCommand extends JavaFileWriteCommand {
 
 		for (Property property : this.bean.properties) {
 			if (property.visibility.isDetailVisible() && !property.relation.isComponentLink()) {
-                if (property.referenceBean == null) {
-                    writeLine(this.bean.objectName + "." + property.setterName + "(" + this.bean.formBean.objectName + "." + property.name + "());");
-                } else if (property.embedded) {
-					writeMapEmbeddedToObject(property);
-				} else {
-					writeMapReferenceToObject(property);
+				if (property.embedded) {
+					if (hasEditableEmbeddedProperty(property)) {
+						writeMapEmbeddedToObject(property);
+					}
+				} else if (property.editable) {
+					if (property.referenceBean == null) {
+						writeLine(this.bean.objectName + "." + property.setterName + "(" + this.bean.formBean.objectName + "." + property.name + "());");
+					} else {
+						writeMapReferenceToObject(property);
+					}
 				}
 			}
 		}
@@ -272,7 +280,7 @@ public class BaseFormMapperFileWriteCommand extends JavaFileWriteCommand {
 		writeLine("}");
 		
 		for (Property embeddedProperty : embeddedBean.properties) {
-			if (embeddedProperty.visibility.isDetailVisible()) {
+			if (embeddedProperty.visibility.isDetailVisible() && embeddedProperty.editable) {
 				if (embeddedProperty.referenceBean != null) {
 					
 					List<ViewProperty> referencePropertyList = embeddedProperty.referenceBean.referenceViewProperties;
@@ -305,5 +313,17 @@ public class BaseFormMapperFileWriteCommand extends JavaFileWriteCommand {
 				}
 			}
 		}
+	}
+
+	private boolean hasEditableEmbeddedProperty(Property embeddedParentProperty) {
+		if (embeddedParentProperty == null || embeddedParentProperty.referenceBean == null) {
+			return false;
+		}
+		for (Property embeddedProperty : embeddedParentProperty.referenceBean.properties) {
+			if (embeddedProperty.visibility.isDetailVisible() && embeddedProperty.editable) {
+				return true;
+			}
+		}
+		return false;
 	}
 }

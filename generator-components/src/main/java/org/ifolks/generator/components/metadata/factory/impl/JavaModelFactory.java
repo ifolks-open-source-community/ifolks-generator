@@ -173,6 +173,7 @@ public class JavaModelFactory implements ModelFactory {
 				
 				for (OneToMany oneToMany:bean.oneToManyList) {
 					oneToMany.basicViewBean = basicViewBeanFactory.getBasicViewBean(oneToMany);
+					oneToMany.fullViewBean = fullViewBeanFactory.getFullViewBean(oneToMany);
 					oneToMany.formBean = formBeanFactory.getFormBean(oneToMany);
 				}
 			}

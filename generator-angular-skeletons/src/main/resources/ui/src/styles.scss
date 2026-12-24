@@ -79,6 +79,33 @@ label {
   width:100% !important;
 }
 
+.readonly-field {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 16px;
+  padding: 6px 12px;
+  border-left: 3px solid rgba(0, 0, 0, 0.16);
+  background-color: rgba(0, 0, 0, 0.025);
+  border-radius: 0 4px 4px 0;
+}
+
+.details-form .readonly-field {
+  width: 50%;
+  box-sizing: border-box;
+}
+
+.readonly-label {
+  font-size: 0.75em;
+  color: rgba(0, 0, 0, 0.6);
+  margin-bottom: 2px;
+}
+
+.readonly-value {
+  font-size: 0.95em;
+  color: rgba(0, 0, 0, 0.87);
+  word-break: break-word;
+}
+
 .mat-mdc-form-field {
   --mdc-outlined-text-field-input-text-placeholder-color: rgba(0, 0, 0, 0.3);
   --mat-form-field-outlined-input-text-placeholder-color: rgba(0, 0, 0, 0.3);
