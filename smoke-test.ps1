@@ -184,11 +184,10 @@ try {
     }
     Write-Host "Full model code generation completed!" -ForegroundColor Green
 
-    Write-Step "5. Restore Specific Demo Assets, Menus, i18n Overlays, CSVs & Tests"
+    Write-Step "5. Restore Specific Demo Files, Menus, i18n Overlays, CSVs & Tests"
     $specificPaths = @(
         ".gitignore",
         "README.md",
-        "assets",
         "demo-ui/package-lock.json",
         "demo-ui/src/app/templates/private/data/navigation-menus.ts",
         "demo-ui/src/assets/i18n/main_fr_FR.json",
