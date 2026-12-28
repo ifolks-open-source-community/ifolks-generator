@@ -19,9 +19,6 @@ public class ServiceLayer extends AbstractLayer {
 	public FileWriteCommandTreeNode getInitializationNode(Project project) {
 		FileWriteCommandTreeNode initTreeNode = new FileWriteCommandTreeNode();
 		initTreeNode.add(new FileWriteCommandTreeNode(new DirectoryResourceCopyCommand(project, "/services/pom.xml.vm", project.projectName + "-services")));
-		
-		String servicesPackagePath = project.model.servicesPackageName.replace('.', '/');
-		initTreeNode.add(new FileWriteCommandTreeNode(new DirectoryResourceCopyCommand(project, "/services/java", project.projectName + "-services/" + project.model.javaSourcesFolder + "/" + servicesPackagePath)));
 		return initTreeNode;
 	}
 	

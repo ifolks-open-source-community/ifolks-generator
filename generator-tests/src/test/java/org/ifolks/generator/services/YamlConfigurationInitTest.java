@@ -15,7 +15,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
 /**
- * GENERATOR-55 : verify YAML configuration and logback-spring.xml initialization across generated modules
+ * GENERATOR-55 &amp; GENERATOR-73 : verify modular YAML configuration, logback-spring.xml,
+ * and profile-agnostic Spring Boot DataSource / JPA / Transaction auto-configuration across generated modules.
  */
 @SpringJUnitConfig(ApplicationConfig.class)
 public class YamlConfigurationInitTest {
@@ -51,7 +52,7 @@ public class YamlConfigurationInitTest {
 		assertTrue(rootPom.contains("<artifactId>commons-bom</artifactId>"));
 		assertFalse(rootPom.contains("<artifactId>commons-rest</artifactId>"));
 
-		// 1. Components module
+		// 1. Components module (no redundant spring-tx or @EnableAspectJAutoProxy)
 		Path componentsRes = tempDir.resolve(prefix + "-components/src/main/resources");
 		assertTrue(Files.exists(componentsRes.resolve("components.yml")), "components.yml must be initialized");
 		assertTrue(Files.exists(componentsRes.resolve("components-local.yml")), "components-local.yml must be initialized");
@@ -63,19 +64,45 @@ public class YamlConfigurationInitTest {
 		assertFalse(componentsLocal.contains("printErrorStack"));
 		String componentsPom = Files.readString(tempDir.resolve(prefix + "-components/pom.xml"));
 		assertTrue(componentsPom.contains("<artifactId>commons-rest-client</artifactId>"));
+		assertFalse(componentsPom.contains("<artifactId>spring-tx</artifactId>"));
 		Path componentsConfig = tempDir.resolve(prefix + "-components/src/main/java/"
 				+ project.model.componentsPackageName.replace('.', '/') + "/ComponentsConfig.java");
 		String componentsConfigContent = Files.readString(componentsConfig);
 		assertTrue(componentsConfigContent.contains("RestTwoWaysConsumerLoggingAspect"));
-		assertTrue(componentsConfigContent.contains("@EnableAspectJAutoProxy"));
+		assertFalse(componentsConfigContent.contains("@EnableAspectJAutoProxy"));
 
-		// 2. Persistence module
+		// 1b. Services module (no ServicesConfig.java, no redundant spring-orm)
+		String servicesPom = Files.readString(tempDir.resolve(prefix + "-services/pom.xml"));
+		assertFalse(servicesPom.contains("<artifactId>spring-orm</artifactId>"));
+		Path servicesJavaDir = tempDir.resolve(prefix + "-services/src/main/java/"
+				+ project.model.servicesPackageName.replace('.', '/'));
+		assertFalse(Files.exists(servicesJavaDir.resolve("ServicesConfig.java")),
+				"ServicesConfig.java must not be generated; JpaTransactionManager is auto-configured by Spring Boot");
+
+		// 2. Persistence module (profile-agnostic PersistenceConfig + standard spring.datasource.* / spring.jpa.*)
+		Path persistenceJavaDir = tempDir.resolve(prefix + "-persistence/src/main/java/"
+				+ project.model.persistencePackageName.replace('.', '/'));
+		assertTrue(Files.exists(persistenceJavaDir.resolve("PersistenceConfig.java")),
+				"Profile-agnostic PersistenceConfig.java must be initialized");
+		assertFalse(Files.exists(persistenceJavaDir.resolve("LocalPersistenceConfig.java")),
+				"Profile-locked LocalPersistenceConfig.java must not be generated");
+		String persistenceConfigContent = Files.readString(persistenceJavaDir.resolve("PersistenceConfig.java"));
+		assertTrue(persistenceConfigContent.contains("@EntityScan(basePackages = \"" + project.model.modelPackageName + "\")"));
+		assertTrue(persistenceConfigContent.contains("@EnableJpaRepositories(basePackages = \"" + project.model.daoInterfacePackageName + "\")"));
+		assertFalse(persistenceConfigContent.contains("@Profile"));
+
 		Path persistenceRes = tempDir.resolve(prefix + "-persistence/src/main/resources");
 		assertTrue(Files.exists(persistenceRes.resolve("persistence.yml")), "persistence.yml must be initialized");
 		assertTrue(Files.exists(persistenceRes.resolve("persistence-local.yml")), "persistence-local.yml must be initialized");
+		String persistenceCommon = Files.readString(persistenceRes.resolve("persistence.yml"));
+		assertTrue(persistenceCommon.contains("open-in-view: false"));
+		assertTrue(persistenceCommon.contains("ddl-auto: none"));
 		String persistenceLocal = Files.readString(persistenceRes.resolve("persistence-local.yml"));
-		assertTrue(persistenceLocal.contains("driverClassName:"));
-		assertFalse(persistenceLocal.contains("hibernate:"));
+		assertTrue(persistenceLocal.contains("driver-class-name: org.postgresql.Driver"));
+		assertTrue(persistenceLocal.contains("url: \"jdbc:postgresql://localhost:5432/demo\""));
+		assertTrue(persistenceLocal.contains("username: \"postgres\""));
+		assertTrue(persistenceLocal.contains("hikari:"));
+		assertFalse(persistenceLocal.contains("db:"));
 		assertFalse(persistenceLocal.contains("${project."), "Velocity placeholders must be resolved");
 
 		// 3. REST module
@@ -90,21 +117,31 @@ public class YamlConfigurationInitTest {
 		assertTrue(restLogback.contains("StructuredLogEncoder"));
 		assertTrue(restLogback.contains("org.hibernate.orm.jdbc.error"));
 
-		Path restAppConfig = tempDir.resolve(prefix + "-rest/src/main/java/"
-				+ project.model.restControllerPackageName.replace('.', '/') + "/ApplicationConfig.java");
-		String restAppConfigContent = Files.readString(restAppConfig);
+		Path restJavaDir = tempDir.resolve(prefix + "-rest/src/main/java/"
+				+ project.model.restControllerPackageName.replace('.', '/'));
+		String restStarterContent = Files.readString(restJavaDir.resolve("ApplicationStarter.java"));
+		assertTrue(restStarterContent.contains("@SpringBootApplication(scanBasePackages = {\""
+				+ project.domainName + "." + project.projectName + "\"})"));
+		assertFalse(restStarterContent.contains("HibernateJpaAutoConfiguration"));
+		assertFalse(restStarterContent.contains("SpringBootServletInitializer"));
+
+		String restAppConfigContent = Files.readString(restJavaDir.resolve("ApplicationConfig.java"));
 		assertTrue(restAppConfigContent.contains("org.ifolks.commons.rest.server."));
 		assertTrue(restAppConfigContent.contains("RestRequestContextFilter"));
 		assertTrue(restAppConfigContent.contains("new RestExceptionHandler(accessLogger, errorLogger)"));
 		assertTrue(restAppConfigContent.contains("new RestLoggingAspect(accessLogger)"));
+		assertFalse(restAppConfigContent.contains("@EnableAspectJAutoProxy"));
 		assertFalse(restAppConfigContent.contains("RestRequestAspect"));
 		assertFalse(restAppConfigContent.contains("WebMvcConfigurer"));
 		String restPom = Files.readString(tempDir.resolve(prefix + "-rest/pom.xml"));
 		assertTrue(restPom.contains("<artifactId>commons-rest-server</artifactId>"));
 		String populatorPom = Files.readString(tempDir.resolve(prefix + "-populator/pom.xml"));
 		assertFalse(populatorPom.contains("aspectjtools"));
+		assertFalse(populatorPom.contains("aspectjweaver"));
 		String testsPom = Files.readString(tempDir.resolve(prefix + "-tests/pom.xml"));
 		assertFalse(testsPom.contains("aspectjtools"));
+		assertFalse(testsPom.contains("aspectjweaver"));
+		assertFalse(testsPom.contains("spring-orm"));
 
 		String restApp = Files.readString(restRes.resolve("application.yml"));
 		assertTrue(restApp.contains("classpath:components.yml"));
@@ -117,6 +154,11 @@ public class YamlConfigurationInitTest {
 		assertFalse(restLocal.contains("driverClassName"), "DB config must live in persistence-local.yml, not rest");
 
 		// 4. Populator module
+		Path populatorJavaDir = tempDir.resolve(prefix + "-populator/src/main/java/"
+				+ project.model.populationPackageName.replace('.', '/'));
+		String populatorStarterContent = Files.readString(populatorJavaDir.resolve("ApplicationStarter.java"));
+		assertFalse(populatorStarterContent.contains("HibernateJpaAutoConfiguration"));
+
 		Path populatorRes = tempDir.resolve(prefix + "-populator/src/main/resources");
 		assertTrue(Files.exists(populatorRes.resolve("application.yml")), "populator application.yml must be initialized");
 		assertTrue(Files.exists(populatorRes.resolve("application-local.yml")), "populator application-local.yml must be initialized");
@@ -131,7 +173,7 @@ public class YamlConfigurationInitTest {
 		assertTrue(populatorLocal.contains("engine: " + project.databaseEngine));
 		assertFalse(populatorLocal.contains("driverClassName"), "DB connection config must live in persistence-local.yml, not populator");
 
-		// 5. Tests module
+		// 5. Tests module (Spring Boot auto-configured HSQLDB + create-drop in application-junit.yml)
 		Path testsRes = tempDir.resolve(prefix + "-tests/src/main/resources");
 		assertTrue(Files.exists(testsRes.resolve("application.yml")), "tests application.yml must be initialized");
 		assertTrue(Files.exists(testsRes.resolve("application-junit.yml")), "tests application-junit.yml must be initialized");
@@ -142,11 +184,22 @@ public class YamlConfigurationInitTest {
 		String testsApp = Files.readString(testsRes.resolve("application.yml"));
 		assertTrue(testsApp.contains("active: junit"));
 		assertTrue(testsApp.contains("classpath:components.yml"));
+		assertTrue(testsApp.contains("classpath:persistence.yml"));
 
-		Path testsAppConfig = tempDir.resolve(prefix + "-tests/src/main/java/"
-				+ project.model.junitPackageName.replace('.', '/') + "/ApplicationConfig.java");
-		String testsAppConfigContent = Files.readString(testsAppConfig);
-		assertTrue(testsAppConfigContent.contains("@SpringBootConfiguration"));
+		String testsJunitYml = Files.readString(testsRes.resolve("application-junit.yml"));
+		assertTrue(testsJunitYml.contains("driver-class-name: org.hsqldb.jdbcDriver"));
+		assertTrue(testsJunitYml.contains("url: \"jdbc:hsqldb:mem:" + prefix + "\""));
+		assertTrue(testsJunitYml.contains("ddl-auto: create-drop"));
+		assertFalse(testsJunitYml.contains("${project."), "Velocity placeholders must be resolved in application-junit.yml");
+
+		Path testsJavaDir = tempDir.resolve(prefix + "-tests/src/main/java/"
+				+ project.model.junitPackageName.replace('.', '/'));
+		assertFalse(Files.exists(testsJavaDir.resolve("JUnitPersistenceConfig.java")),
+				"JUnitPersistenceConfig.java must not be generated; HSQLDB is auto-configured via application-junit.yml");
+		String testsAppConfigContent = Files.readString(testsJavaDir.resolve("ApplicationConfig.java"));
+		assertTrue(testsAppConfigContent.contains("@SpringBootApplication(scanBasePackages = {\""
+				+ project.domainName + "." + project.projectName + "\", \"org.ifolks.generator\"})"));
+		assertFalse(testsAppConfigContent.contains("@SpringBootConfiguration"));
 		assertFalse(testsAppConfigContent.contains("@PropertySource"));
 
 		Path setupTest = tempDir.resolve(prefix + "-tests/src/test/java/"

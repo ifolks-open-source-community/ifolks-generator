@@ -2,9 +2,8 @@ package ${project.model.populationPackageName};
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
-import org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration;
 
-@SpringBootApplication(exclude = HibernateJpaAutoConfiguration.class, scanBasePackages = "${project.domainName}.${project.projectName}, org.ifolks.generator")
+@SpringBootApplication(scanBasePackages = {"${project.domainName}.${project.projectName}", "org.ifolks.generator"})
 public class ApplicationStarter {
 
 	public static void main(String[] args) {

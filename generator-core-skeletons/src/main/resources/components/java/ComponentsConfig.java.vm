@@ -6,11 +6,9 @@ import org.ifolks.commons.rest.client.aspect.logging.RestTwoWaysConsumerLoggingA
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.EnableAspectJAutoProxy;
 import org.springframework.core.env.Environment;
 
 @Configuration
-@EnableAspectJAutoProxy
 public class ComponentsConfig {
 
 	@Autowired

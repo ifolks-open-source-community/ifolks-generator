@@ -8,11 +8,9 @@ import org.ifolks.commons.rest.server.exception.RestExceptionHandler;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.EnableAspectJAutoProxy;
 import org.springframework.core.env.Environment;
 
 @Configuration
-@EnableAspectJAutoProxy
 public class ApplicationConfig {
 
 	@Autowired

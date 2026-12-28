@@ -1,0 +1,21 @@
+# Logger settings
+log:
+  level: INFO
+
+# Access logs settings
+accessLog:
+  traceRequestBody: true
+  traceResponseBody: true
+  traceSentBody: true
+  traceReceivedBody: true
+
+# In-memory HSQLDB & JPA test schema settings
+spring:
+  datasource:
+    driver-class-name: org.hsqldb.jdbcDriver
+    url: "jdbc:hsqldb:mem:#if($project.dataSource && $project.dataSource.databaseName)${project.dataSource.databaseName}#else${project.projectName}#end"
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: create-drop

@@ -1,5 +1,5 @@
 # JUnit test application configuration
-# Business components configuration is imported from the components module.
+# Business components and persistence configurations are imported from their modules.
 # Profile-specific overrides live in application-junit.yml.
 spring:
   profiles:
@@ -7,3 +7,4 @@ spring:
   config:
     import:
       - classpath:components.yml
+      - classpath:persistence.yml

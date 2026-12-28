@@ -1,12 +1,12 @@
 # Persistence configuration for the local profile
-
-# DB
-db:
-  driverClassName: ${project.dataSource.driverClassName}
-  url: "${project.dataSource.url}"
-  userName: "${project.dataSource.userName}"
-  password: "${project.dataSource.password}"
-  maximumPoolSize: 10
-  minimumIdle: 5
-  idleTimeout: 300000
-  connectionTimeout: 20000
+spring:
+  datasource:
+    driver-class-name: ${project.dataSource.driverClassName}
+    url: "${project.dataSource.url}"
+    username: "${project.dataSource.userName}"
+    password: "${project.dataSource.password}"
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 5
+      idle-timeout: 300000
+      connection-timeout: 20000

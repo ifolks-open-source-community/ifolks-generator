@@ -37,13 +37,6 @@
 			<artifactId>spring-boot-starter</artifactId>
 		</dependency>
 		
-		
-		<!-- AspectJ -->
-		<dependency>
-			<groupId>org.aspectj</groupId>
-			<artifactId>aspectjweaver</artifactId>
-		</dependency>
-		
 		<!-- postgresql drivers -->
 		<dependency>
 			<groupId>org.postgresql</groupId>
