@@ -135,6 +135,8 @@ public class YamlConfigurationInitTest {
 		assertFalse(restAppConfigContent.contains("WebMvcConfigurer"));
 		String restPom = Files.readString(tempDir.resolve(prefix + "-rest/pom.xml"));
 		assertTrue(restPom.contains("<artifactId>commons-rest-server</artifactId>"));
+		assertTrue(restPom.contains("<packaging>jar</packaging>"));
+		assertFalse(restPom.contains("spring-boot-starter-tomcat"));
 		String populatorPom = Files.readString(tempDir.resolve(prefix + "-populator/pom.xml"));
 		assertFalse(populatorPom.contains("aspectjtools"));
 		assertFalse(populatorPom.contains("aspectjweaver"));
